@@ -19,7 +19,7 @@ RewriteRule ^landings(/.*)?$ / [L,R=301]
 
 # Archivos ocultos y de sistema
 RewriteRule (^|/)\.(?!well-known/) - [F]
-<FilesMatch "\.(sql|md|lock|json|bak|log)$">
+<FilesMatch "(\.(sql|md|lock|json|bak|log)|^error_log)$">
   Require all denied
 </FilesMatch>
 
