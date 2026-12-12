@@ -54,15 +54,17 @@ function min_to_hm(int $m): string
     return sprintf('%02d:%02d', intdiv($m, 60), $m % 60);
 }
 
-/** Horas de inicio de partido del club: de la apertura al cierre, cada slot_minutes. Devuelve minutos desde las 00:00 del día. */
+const GRID_STEP = 30; // las pistas se pueden empezar a reservar a en punto y a y media
+
+/** Horas de inicio posibles: de la apertura al cierre, cada 30 minutos, siempre que el partido entero quepa. Minutos desde las 00:00. */
 function slot_grid_minutes(array $club): array
 {
     $open = hm_to_min($club['open_time']);
     $close = hm_to_min($club['close_time']);
     if ($close <= $open) $close += 1440; // cierra pasada la medianoche
-    $step = max(30, (int) $club['slot_minutes']);
+    $len = max(30, (int) $club['slot_minutes']);
     $out = [];
-    for ($t = $open; $t + $step <= $close && count($out) < 48; $t += $step) $out[] = $t;
+    for ($t = $open; $t + $len <= $close && count($out) < 60; $t += GRID_STEP) $out[] = $t;
     return $out;
 }
 
@@ -171,7 +173,7 @@ function manual_gaps(array $club, string $date): array
     $cells = manual_cells((int) $club['id'], $date);
     if (!$cells) return [];
     $past = array_flip(grid_past($club, $date));
-    $step = max(30, (int) $club['slot_minutes']);
+    $len = max(30, (int) $club['slot_minutes']);
     $courts = [];
     foreach (all("SELECT id, name, kind FROM courts WHERE club_id=? AND active=1", [$club['id']]) as $c) $courts[(int) $c['id']] = $c;
     $open = hm_to_min($club['open_time']);
@@ -182,19 +184,19 @@ function manual_gaps(array $club, string $date): array
         if ($m < $open) $m += 1440; // franjas pasada la medianoche
         $by[$c['court_id']][] = $m;
     }
+    // Cada hora marcada es un partido [inicio, inicio + duración). Los que se tocan o se solapan forman un hueco.
     $out = [];
     foreach ($by as $courtId => $list) {
         sort($list);
-        $runStart = $prev = null;
-        foreach ([...$list, PHP_INT_MAX] as $m) {
-            if ($runStart !== null && $m !== $prev + $step) {
+        $s0 = $e0 = null;
+        foreach ([...$list, null] as $m) {
+            if ($m !== null && $s0 !== null && $m <= $e0) { $e0 = max($e0, $m + $len); continue; }
+            if ($s0 !== null) {
                 $out[] = ['court_id' => $courtId, 'court' => $courts[$courtId]['name'], 'kind' => $courts[$courtId]['kind'],
-                    'from' => min_to_hm($runStart), 'to' => min_to_hm($prev + $step), 'minutes' => $prev + $step - $runStart, 'sort' => $runStart];
-                $runStart = null;
+                    'from' => min_to_hm($s0), 'to' => min_to_hm($e0), 'minutes' => $e0 - $s0, 'sort' => $s0];
             }
-            if ($m === PHP_INT_MAX) break;
-            if ($runStart === null) $runStart = $m;
-            $prev = $m;
+            if ($m === null) break;
+            $s0 = $m; $e0 = $m + $len;
         }
     }
     usort($out, fn($a, $b) => [$a['sort'], $a['court']] <=> [$b['sort'], $b['court']]);
@@ -279,7 +281,7 @@ function capture_to_cells(array $club, string $date, string $b64, string $mime):
     if (empty($data['es_cuadrante'])) return ['cells' => [], 'not_grid' => true];
 
     $ids = array_map(fn($c) => (int) $c['id'], $courts);
-    $step = max(30, (int) $club['slot_minutes']);
+    $step = max(30, (int) $club['slot_minutes']); // duración del partido: el hueco libre tiene que caber entero
     $open = hm_to_min($club['open_time']);
     $cells = [];
     foreach ((array) ($data['huecos'] ?? []) as $h) {

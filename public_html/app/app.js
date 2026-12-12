@@ -179,7 +179,7 @@
             return `<button class="chip ${on ? 'on' : ''}" data-k="${k}" aria-pressed="${on}" aria-label="${esc(ct.name)} a las ${t}">${t}</button>`;
           }).join('')}</div></section>`;
       }).join('')}</div>
-      <p class="small muted mhelp">Toca las horas a las que cada pista está libre. Se guarda solo <span id="mSaved" aria-live="polite"></span>${past.size ? ' · Las horas que ya han empezado no salen.' : ''}</p>
+      <p class="small muted mhelp">Toca las horas de inicio libres: cada una es un partido de ${S.d.club.slot_minutes} min. Se guarda solo <span id="mSaved" aria-live="polite"></span>${past.size ? ' · Las horas que ya han empezado no salen.' : ''}</p>
       <p class="small muted mhelp">¿Tienes la API de Playtomic? <a href="#club">Conéctala en «Mi club»</a> y los huecos saldrán solos.</p>`;
     const refreshCourt = sec => {
       const id = sec.dataset.c, n = times.filter(t => m.set.has(`${id}|${t}`)).length;
