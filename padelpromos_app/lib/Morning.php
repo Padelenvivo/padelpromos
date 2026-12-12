@@ -96,7 +96,7 @@ function day_label(string $date): string
 function morning_send(array $club, bool $test = false): array
 {
     morning_tables();
-    if (!mail_ready()) return ['ok' => false, 'error' => 'El envío de emails no está configurado todavía (falta brevo_api_key en config.php).'];
+    if (!mail_ready()) return ['ok' => false, 'error' => 'El envío de emails no está configurado todavía: falta la contraseña del buzón en «smtp» de config.php.'];
     $to = morning_recipients($club);
     if (!$to) return ['ok' => false, 'error' => 'El club no tiene ningún email de acceso ni de contacto.'];
     $date = today_local()->format('Y-m-d');
@@ -133,7 +133,7 @@ function morning_send(array $club, bool $test = false): array
 
     $sent = 0;
     foreach ($to as $email) if (send_mail($email, ($test ? '[Prueba] ' : '') . $subject, $html)) $sent++;
-    return $sent ? ['ok' => true, 'sent' => $sent, 'gaps' => count($gaps)] : ['ok' => false, 'error' => 'No se pudo enviar el email. Revisa la configuración de envío (brevo_api_key).'];
+    return $sent ? ['ok' => true, 'sent' => $sent, 'gaps' => count($gaps)] : ['ok' => false, 'error' => 'No se pudo enviar el email. Revisa los datos de «smtp» en config.php (la contraseña del buzón).'];
 }
 
 /** Lo llama el cron cada 10 minutos: envía a los clubs cuya hora ya ha llegado y que aún no lo han recibido hoy. */
