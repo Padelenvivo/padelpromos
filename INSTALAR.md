@@ -29,6 +29,8 @@ En el servidor debe quedar así:
 
 1. **Copia de seguridad.** La web actual está en Vercel, no en cPanel, así que no se pierde nada al subir esta. No borres el proyecto de Vercel hasta que la nueva funcione (paso 9).
 2. **Base de datos.** cPanel → *Bases de datos MySQL*: crea una base (`padelpromos`), un usuario con contraseña larga, y añade el usuario a la base con *Todos los privilegios*.
+> **Si el hosting obliga a que la carpeta web del dominio esté dentro de `public_html`** (por ejemplo `public_html/padelpromos.es`), deja la web ahí y pon `padelpromos_app` en tu carpeta de inicio (`/home/TU_USUARIO/padelpromos_app`), fuera de `public_html`. La web la busca sola subiendo carpetas, y los logos se guardan en `media/` dentro de la carpeta web. No hace falta tocar nada en `config.php`.
+
 3. **Sube los archivos.** cPanel → *Administrador de archivos*: sube el zip a `/home/TU_USUARIO/`, pulsa *Extraer*. Mueve el contenido de `public_html` del zip a tu `public_html` y deja `padelpromos_app` al lado.
 4. **Configura.** Dentro de `padelpromos_app`, copia `config.sample.php` como `config.php` y rellénalo con el editor de cPanel:
    - `db`: nombre de base, usuario y contraseña del paso 2 (en cPanel llevan delante tu usuario: `usuario_padelpromos`).

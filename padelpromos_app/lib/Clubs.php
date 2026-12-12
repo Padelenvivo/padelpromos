@@ -108,7 +108,7 @@ function save_logo(int $clubId): string
 
 function media_dir(): string
 {
-    return rtrim((string) cfg('media_dir', dirname(PP_ROOT) . '/public_html/media'), '/');
+    return rtrim((string) cfg('media_dir', defined('PP_WEB') ? PP_WEB . '/media' : dirname(PP_ROOT) . '/public_html/media'), '/');
 }
 
 function packs_this_month(int $clubId): int

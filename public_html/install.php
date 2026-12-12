@@ -2,7 +2,19 @@
 // PadelPromos · instalación (crear tablas y el primer administrador).
 // Úsalo UNA vez y después BÓRRALO del servidor.
 declare(strict_types=1);
-require dirname(__DIR__) . '/padelpromos_app/bootstrap.php';
+/** Busca padelpromos_app subiendo carpetas desde la web (vale con la web en public_html o en public_html/dominio). */
+function pp_app_dir(string $from): string
+{
+    for ($d = $from, $i = 0; $i < 5; $i++, $d = dirname($d)) {
+        if (is_file($d . '/padelpromos_app/bootstrap.php')) return $d . '/padelpromos_app';
+        if (dirname($d) === $d) break;
+    }
+    http_response_code(500);
+    header('Content-Type: application/json; charset=utf-8');
+    exit('{"ok":false,"error":"No se encuentra la carpeta padelpromos_app."}');
+}
+define('PP_WEB', __DIR__);
+require pp_app_dir(dirname(__DIR__)) . '/bootstrap.php';
 
 $msg = '';
 $done = false;
