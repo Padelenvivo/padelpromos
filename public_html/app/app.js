@@ -476,6 +476,18 @@
             ${c.last_sync_error ? `<p class="note err" style="margin-top:12px">${esc(c.last_sync_error)}</p>` : ''}
             <div class="row" style="margin-top:14px"><button class="btn primary">Guardar y probar</button>${c.playtomic ? '<button type="button" class="btn danger" id="ptClear">Desconectar</button>' : ''}</div>
           </form>
+          <form class="card" id="fMorning">
+            <div class="row" style="justify-content:space-between"><h2 style="margin:0">Story cada mañana</h2>${S.d.morning.enabled ? '<span class="tag ok">Activada</span>' : '<span class="tag">Desactivada</span>'}</div>
+            <p class="small muted" style="margin-top:10px">Cada día, a la hora que elijas, te llega un email con tus huecos libres de hoy y un botón que abre la story ya hecha, lista para compartir.
+              ${c.playtomic ? '' : 'Usa los huecos que marques o tu horario habitual de cada día de la semana.'}</p>
+            <label class="check"><input type="checkbox" name="enabled" ${S.d.morning.enabled ? 'checked' : ''}> Enviarme la story cada mañana</label>
+            <div class="fields" style="margin-top:12px">
+              <label>Hora<select name="hour">${[6, 7, 8, 9, 10, 11, 12].map(h => `<option value="${h}" ${S.d.morning.hour === h ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}</select></label>
+              <label>Estilo<select name="style">${[['pista', 'Pista'], ['marcador', 'Marcador'], ['flash', 'Última hora']].map(([v, t]) => `<option value="${v}" ${S.d.morning.style === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+            </div>
+            <p class="small muted" style="margin:10px 0 0">${S.d.morning.recipients.length ? `Se envía a: ${S.d.morning.recipients.map(esc).join(', ')}` : '<b>No hay ningún email al que enviarla.</b> Pon el email de contacto del club.'}${S.d.morning.last_result ? `<br>Último envío (${esc(PP.dateEs(S.d.morning.last_sent + 'T12:00:00'))}): ${esc(S.d.morning.last_result)}` : ''}</p>
+            <div class="row" style="margin-top:14px"><button class="btn primary">Guardar</button><button type="button" class="btn" id="mTest">Enviarme una prueba ahora</button></div>
+          </form>
           <div class="card">
             <h2>Pistas</h2>
             <p class="small muted">Al conectar Playtomic aparecen solas. Ponles el nombre y el tipo que quieres que salgan en las stories.</p>
@@ -502,6 +514,11 @@
       const r = await api('club_playtomic', { body: { pt_clear: 1 } }); S.d.club = r.club; toast('Playtomic desconectado'); viewClub();
     }));
     $('#fPass') && ($('#fPass').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => { await api('password_change', { body: Object.fromEntries(new FormData(e.target)) }); e.target.reset(); toast('Contraseña cambiada'); }); });
+    $('#fMorning').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => {
+      const f = e.target, r = await api('morning_save', { body: { enabled: f.enabled.checked, hour: +f.hour.value, style: f.style.value } });
+      S.d.morning = r.morning; toast(r.morning.enabled ? `Listo: cada día a las ${String(r.morning.hour).padStart(2, '0')}:00` : 'Story de cada mañana desactivada'); viewClub();
+    }); };
+    $('#mTest').onclick = e => busy(e.target, async () => { const r = await api('morning_test', { body: {} }); toast(`Prueba enviada a ${r.to.join(', ')}`); });
     $('#addCourt').onclick = () => { S.d.courts.push({ id: 0, name: `Pista ${S.d.courts.length + 1}`, kind: 'cubierta', pt_resource_id: '', active: true }); renderCourts(); };
     $('#saveCourts').onclick = e => busy(e.target, async () => { const r = await api('club_save', { body: { courts: S.d.courts } }); S.d.courts = r.courts; toast('Pistas guardadas'); renderCourts(); });
   }

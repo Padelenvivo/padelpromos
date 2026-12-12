@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Tu story de hoy · PadelPromos</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,700..900&family=Inter:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#1652F0;--acc:#E4F53B;--ink:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:flex;justify-content:center;padding:max(20px,env(safe-area-inset-top)) 16px 32px}
+main{width:min(100%,440px);display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+h1{font:900 24px/1.15 Archivo,sans-serif;font-stretch:110%;margin:0}
+p{margin:0}.muted{opacity:.8;font-size:14px}
+canvas{width:min(100%,300px);height:auto;aspect-ratio:9/16;border-radius:18px;box-shadow:0 24px 50px -20px rgba(0,0,0,.55);background:rgba(255,255,255,.1)}
+.seg{display:flex;gap:6px;padding:4px;border-radius:999px;background:rgba(255,255,255,.16)}
+.seg button{min-height:40px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:700 14px Inter,sans-serif;cursor:pointer}
+.seg button.on{background:#fff;color:#0B1630}
+.btns{width:100%;display:grid;gap:10px}
+.btns button{min-height:54px;border:0;border-radius:16px;background:#fff;color:#0B1630;font:700 16px Inter,sans-serif;cursor:pointer}
+.btns button.main{background:var(--acc);color:#0B1630}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0B1630;color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+a{color:inherit}
+</style>
+</head>
+<body>
+<main id="m"><p>Preparando tu story…</p></main>
+<div class="toast" id="toast" role="status"></div>
+<script src="/assets/js/story.js?v=20261212c"></script>
+<script>
+{
+  const m = document.getElementById('m');
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
+  const toast = t => { const e = document.getElementById('toast'); e.textContent = t; e.classList.add('show'); setTimeout(() => e.classList.remove('show'), 2600); };
+  const token = new URLSearchParams(location.search).get('t') || '';
+
+  async function start() {
+    let d;
+    try {
+      const r = await fetch('/api/?a=story_day&t=' + encodeURIComponent(token));
+      d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'No se pudo abrir la story');
+    } catch (e) {
+      m.innerHTML = `<h1>No se pudo abrir la story</h1><p class="muted">${esc(e.message)}</p><p><a href="/app/#hoy">Ir a mi panel</a></p>`;
+      return;
+    }
+    const c = d.club;
+    document.documentElement.style.setProperty('--bg', c.color_bg);
+    document.documentElement.style.setProperty('--acc', c.color_accent);
+    document.documentElement.style.setProperty('--ink', PPStory.inkOn(c.color_bg));
+    if (!d.gaps.length) {
+      m.innerHTML = `<h1>${esc(c.name)}</h1><p class="muted">Ahora mismo no hay huecos libres para ${esc(d.day)}.</p><p><a href="/app/#hoy">Marcar huecos en mi panel</a></p>`;
+      return;
+    }
+    const slots = d.gaps.slice(0, 6).map(g => ({ time: g.from, court: g.court, kind: cap(g.kind) }));
+    const o = { club: c.name, phone: c.phone, bg: c.color_bg, accent: c.color_accent, logo: null, style: d.style || 'pista',
+      day: d.day, cta: c.url_booking ? 'Reserva ya en la app o llámanos' : 'Llámanos para reservar', slots };
+    m.innerHTML = `
+      <h1>${esc(c.name)}</h1>
+      <p class="muted">${d.gaps.length} ${d.gaps.length === 1 ? 'hueco libre' : 'huecos libres'} · ${esc(d.day)}${d.gaps.length > 6 ? ' (en la story caben 6)' : ''}</p>
+      <canvas id="cv" width="1080" height="1920" aria-label="Story de pistas libres"></canvas>
+      <div class="seg" id="seg">${[['pista', 'Pista'], ['marcador', 'Marcador'], ['flash', 'Última hora']].map(([v, t]) => `<button data-v="${v}" class="${o.style === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="btns">
+        <button class="main" id="share">Compartir</button>
+        <button id="dl">Descargar imagen</button>
+        <button id="wa">Copiar texto para WhatsApp</button>
+      </div>
+      <p class="muted"><a href="/app/#hoy">Cambiar huecos en mi panel</a></p>`;
+    const cv = document.getElementById('cv');
+    const draw = () => PPStory.draw(cv, o);
+    if (c.logo) { const img = new Image(); img.onload = () => { o.logo = img; draw(); }; img.src = c.logo; }
+    PPStory.ready.then(draw);
+    document.getElementById('seg').onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      o.style = b.dataset.v; document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b)); draw();
+    };
+    const blob = () => new Promise(res => cv.toBlob(res, 'image/png'));
+    document.getElementById('dl').onclick = async () => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(await blob()); a.download = `pistas-libres-${c.slug}.png`; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+    document.getElementById('share').onclick = async () => {
+      const file = new File([await blob()], 'pistas-libres.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Pistas libres' }); } catch { /* cancelado */ } }
+      else toast('Tu navegador no permite compartir imágenes: usa «Descargar imagen»');
+    };
+    document.getElementById('wa').onclick = async () => {
+      const lines = d.gaps.map(g => `• ${g.from} · ${g.court}${g.kind ? ' (' + g.kind + ')' : ''}`);
+      const txt = `🎾 Pistas libres ${d.day} en ${c.name}:\n${lines.join('\n')}\n\n${c.url_booking ? 'Reserva aquí 👉 ' + c.url_booking : ''}${c.phone ? '\n☎ ' + c.phone : ''}`.trim();
+      try { await navigator.clipboard.writeText(txt); toast('Copiado'); } catch { toast('No se pudo copiar'); }
+    };
+  }
+  start();
+}
+</script>
+</body>
+</html>

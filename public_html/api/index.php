@@ -66,6 +66,16 @@ try {
             json_out(['club' => club_public($c), 'live' => pt_enabled($c), 'manual' => (bool) $manual, 'days' => $days,
                 'updated' => $c['last_sync_at'] ? gmdate('c', strtotime($c['last_sync_at'] . ' UTC')) : null]);
 
+        case 'story_day':
+            // Enlace del email de cada mañana: abre la story del día sin iniciar sesión (enlace firmado y con caducidad).
+            $tk = story_token_check(s('t', 200, $_GET));
+            if (!$tk) fail('Este enlace ha caducado. Abre tu panel para crear la story de hoy.', 410);
+            [$id, $date] = $tk;
+            $c = one("SELECT * FROM clubs WHERE id=? AND status IN ('activo','prueba')", [$id]);
+            if (!$c) fail('Club no encontrado', 404);
+            $m = morning_get($c);
+            json_out(['club' => club_public($c), 'date' => $date, 'day' => day_label($date), 'style' => $m['style'], 'gaps' => day_gaps($c, $date)]);
+
         // ───────────── Acceso ─────────────
         case 'login':
             $kind = s('kind', 10) === 'admin' ? 'admin' : 'club';
@@ -84,7 +94,20 @@ try {
             $limit = plan_pack_limit($c['plan']);
             json_out(['user' => $u, 'club' => club_public($c, true), 'courts' => club_courts((int) $c['id']), 'days' => next_days(7),
                 'plan' => cfg("plans.{$c['plan']}.name", $c['plan']), 'packs_used' => packs_this_month((int) $c['id']), 'packs_limit' => $limit,
-                'ai' => cfg('anthropic_api_key') !== '']);
+                'ai' => cfg('anthropic_api_key') !== '', 'morning' => morning_get($c)]);
+
+        case 'morning_save':
+            ['club' => $c] = require_club();
+            json_out(['ok' => true, 'morning' => morning_save($c, body())]);
+
+        case 'morning_test':
+            ['club' => $c] = require_club();
+            $k = 'morning_test:' . $c['id'];
+            if (too_many_attempts($k)) fail('Ya has enviado varias pruebas. Espera 15 minutos.', 429);
+            note_attempt($k);
+            $r = morning_send($c, true);
+            if (!$r['ok']) fail($r['error']);
+            json_out(['ok' => true, 'sent' => $r['sent'], 'to' => morning_recipients($c)]);
 
         case 'club_save':
             ['club' => $c] = require_club();

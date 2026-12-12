@@ -1,5 +1,5 @@
 <?php
-// PadelPromos · lectura periódica de Playtomic.
+// PadelPromos · lectura periódica de Playtomic y envío de la story de cada mañana.
 // cPanel → Trabajos de cron → cada 10 minutos:
 //   php /home/USUARIO/padelpromos_app/cron/sync.php >/dev/null 2>&1
 declare(strict_types=1);
@@ -16,3 +16,6 @@ foreach ($clubs as $c) {
 
 // Pruebas caducadas → pausado
 q("UPDATE clubs SET status='pausado' WHERE status='prueba' AND trial_until IS NOT NULL AND trial_until < CURDATE()");
+
+// Story de cada mañana por email (a la hora que elija cada club)
+try { morning_run(); } catch (Throwable $e) { error_log('PadelPromos mañana: ' . $e->getMessage()); }
