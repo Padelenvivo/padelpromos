@@ -1,0 +1,5 @@
+padelpromos_app/config.php
+padelpromos_app/vendor/
+public_html/media/logos/*
+!public_html/media/logos/.gitkeep
+*.zip

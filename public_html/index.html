@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PadelPromos</title>
+<meta name="claude:search" content="Web de PadelPromos, una herramienta para clubs de pádel que detecta las pistas libres del día leyendo Playtomic y crea stories con la marca del club, además de los textos de cada torneo con IA. Página de producto en azul de pista y amarillo pelota, con una pista ilustrada, un móvil con la story animada, una demo para crear tu story, precios, preguntas y formulario de demo.">
+<meta name="description" content="PadelPromos detecta las pistas libres de tu club en Playtomic y te prepara la story con tu logo y tus colores. Y el pack completo de cada torneo, escrito con IA.">
+<meta property="og:title" content="PadelPromos · Llena tus pistas libres">
+<meta property="og:description" content="Pistas libres de hoy, en story y con tu marca. Torneos comunicados en un minuto.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+
+<header class="nav" id="top">
+  <a href="#top" class="brand" aria-label="PadelPromos, inicio"><img src="assets/img/logo-white.svg" alt="PadelPromos" width="200" height="43"></a>
+  <nav class="links" id="links">
+    <a href="#pistas">Pistas libres</a>
+    <a href="#story">Crea tu story</a>
+    <a href="#torneos">Torneos</a>
+    <a href="#precios">Precios</a>
+    <a href="#faq">Preguntas</a>
+    <a href="app/" class="enter">Entrar</a>
+  </nav>
+  <a href="#demo" class="btn ball small">Pedir demo</a>
+  <button class="burger" id="burger" aria-label="Abrir menú" aria-expanded="false" aria-controls="links"><span></span><span></span></button>
+</header>
+
+<section class="hero band court">
+  <div class="hero-text">
+    <p class="kicker"><span class="dot"></span> Para clubs que usan Playtomic</p>
+    <h1>Tus pistas libres, publicadas antes de que se enfríen.</h1>
+    <p class="lead">PadelPromos lee las reservas de tu club, detecta los huecos de hoy y te deja la story lista con tu logo y tus colores. Y cuando hay torneo, te escribe todo el pack de comunicación.</p>
+    <div class="cta">
+      <a href="#demo" class="btn ball">Quiero probarlo en mi club</a>
+      <a href="#story" class="btn ghost">Crear una story ahora</a>
+    </div>
+    <ul class="ticks">
+      <li>14 días de prueba</li><li>Sin permanencia</li><li>Solo lectura: nunca tocamos tus reservas</li>
+    </ul>
+  </div>
+
+  <div class="hero-art" aria-hidden="true">
+    <svg class="court-svg" viewBox="0 0 600 520">
+      <defs>
+        <linearGradient id="turf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E6BFF"/><stop offset="1" stop-color="#0E3BB5"/></linearGradient>
+        <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient>
+        <linearGradient id="ballg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F4FF7A"/><stop offset="1" stop-color="#C9DB1E"/></linearGradient>
+      </defs>
+      <!-- cristales del fondo -->
+      <g fill="url(#glass)" stroke="#fff" stroke-opacity=".5" stroke-width="1.5">
+        <path d="M150 70 L450 70 L450 150 L150 150 Z"/>
+        <path d="M150 70 L95 300 L95 380 L150 150 Z"/>
+        <path d="M450 70 L505 300 L505 380 L450 150 Z"/>
+      </g>
+      <path d="M150 70 h300 M150 110 h300" stroke="#fff" stroke-opacity=".35"/>
+      <!-- suelo -->
+      <path d="M150 150 L450 150 L560 500 L40 500 Z" fill="url(#turf)"/>
+      <path d="M150 150 L40 500" stroke="#0A2C8A" stroke-width="6" opacity=".35"/>
+      <g stroke="#fff" stroke-width="4" fill="none" stroke-linejoin="round">
+        <path d="M150 150 L450 150 L560 500 L40 500 Z"/>
+        <path d="M128 220 L472 220"/>
+        <path d="M74 392 L526 392"/>
+        <path d="M300 220 L300 392"/>
+      </g>
+      <!-- red -->
+      <path d="M100 292 L500 292" stroke="#0B1630" stroke-width="5"/>
+      <path d="M100 292 L100 262 L500 262 L500 292" fill="none" stroke="#fff" stroke-width="3"/>
+      <g stroke="#fff" stroke-opacity=".55" stroke-width="1.2">
+        <path d="M100 270 h400 M100 278 h400 M100 286 h400"/>
+        <path d="M140 262 v30 M180 262 v30 M220 262 v30 M260 262 v30 M300 262 v30 M340 262 v30 M380 262 v30 M420 262 v30 M460 262 v30"/>
+      </g>
+      <!-- sombra y pelota -->
+      <ellipse class="shadow" cx="0" cy="0" rx="16" ry="5" fill="#061A5C" opacity=".45">
+        <animateMotion dur="2.6s" repeatCount="indefinite" path="M170 430 Q300 430 430 200 Q300 200 170 430" />
+      </ellipse>
+      <g class="ball">
+        <circle r="15" fill="url(#ballg)"/>
+        <path d="M-11-8c5 3 8 9 7 17M11 8c-5-3-8-9-7-17" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <animateMotion dur="2.6s" repeatCount="indefinite" path="M170 405 Q240 120 430 180 Q300 60 170 405" />
+      </g>
+    </svg>
+
+    <div class="phone hero-phone">
+      <div class="notch"></div>
+      <div class="story" id="heroStory"></div>
+    </div>
+
+    <div class="chip c1"><b>Playtomic</b> leído hace un momento</div>
+    <div class="chip c2"><span class="pill free"></span> Pista 4 libre · 19:30</div>
+  </div>
+</section>
+
+<div class="marquee" aria-hidden="true">
+  <div class="track">
+    <span>Pistas libres de hoy</span><span>Stories 1080×1920 con tu marca</span><span>Pack de torneo con IA</span><span>Lee carteles automáticamente</span><span>Página del club con huecos en directo</span><span>Funciona también con Sportelia</span>
+    <span>Pistas libres de hoy</span><span>Stories 1080×1920 con tu marca</span><span>Pack de torneo con IA</span><span>Lee carteles automáticamente</span><span>Página del club con huecos en directo</span><span>Funciona también con Sportelia</span>
+  </div>
+</div>
+
+<section class="band light" id="pistas">
+  <div class="wrap split">
+    <div>
+      <h2>Una pista vacía a las 19:30 es dinero que no vuelve.</h2>
+      <p class="sub">Cada día se quedan horas sin vender porque nadie tuvo tiempo de anunciarlas. PadelPromos se conecta a tu Playtomic con la API oficial para clubs, mira qué pistas siguen libres y te las enseña listas para publicar.</p>
+      <ol class="steps">
+        <li><b>Conectas Playtomic una vez</b><span>Creas unas claves de solo lectura en Playtomic Manager y las pegas en tu panel. Tardas dos minutos.</span></li>
+        <li><b>Leemos tus reservas cada 10 minutos</b><span>Calculamos los huecos de cada pista según tu horario y la duración de tus partidos.</span></li>
+        <li><b>Eliges huecos y publicas</b><span>Marcas los que quieras anunciar y descargas la story, o la compartes directo a Instagram y WhatsApp desde el móvil.</span></li>
+      </ol>
+    </div>
+    <div class="grid-card">
+      <div class="grid-head"><b>Hoy en tu club</b><span class="live"><span class="dot"></span> en directo</span></div>
+      <div class="grid" id="courtGrid"></div>
+      <div class="legend-row"><span><i class="sw busy"></i> Reservada</span><span><i class="sw free"></i> Libre</span><span class="muted">Ejemplo</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band court" id="story">
+  <div class="wrap split rev">
+    <div class="builder">
+      <h2>Haz la prueba: esta es la story de tu club.</h2>
+      <p class="sub">Escribe el nombre de tu club, elige color y estilo. En el panel se descarga en 1080×1920 con tu logo.</p>
+      <div class="form-grid">
+        <label>Nombre del club<input id="bName" value="Club Pádel Ejemplo" maxlength="28"></label>
+        <label>Teléfono<input id="bPhone" value="971 000 000" maxlength="16"></label>
+      </div>
+      <div class="opt">
+        <span class="lbl">Color del club</span>
+        <div class="swatches" id="bColors"></div>
+      </div>
+      <div class="opt">
+        <span class="lbl">Estilo</span>
+        <div class="seg" id="bStyle">
+          <button data-v="pista" class="on">Pista</button><button data-v="marcador">Marcador</button><button data-v="flash">Flash</button>
+        </div>
+      </div>
+      <div class="opt">
+        <span class="lbl">Huecos para anunciar</span>
+        <div class="slots" id="bSlots"></div>
+      </div>
+    </div>
+    <div class="builder-art">
+      <div class="phone big"><div class="notch"></div><div class="story" id="demoStory"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band light" id="torneos">
+  <div class="wrap split">
+    <div>
+      <h2>Un torneo, todo el contenido. En lo que tardas en tomarte un café.</h2>
+      <p class="sub">Sube el cartel o escribe los datos. La IA de Claude redacta el post de Instagram, el mensaje de WhatsApp, la story de apertura, el recordatorio de últimas plazas, el guion del reel, el post de campeones y el agradecimiento. Con el tono que elijas y sin inventarse nada.</p>
+      <ul class="feat">
+        <li><b>Lee el cartel por ti.</b> Sube la imagen o el PDF y se rellenan fecha, categorías, precio y premios.</li>
+        <li><b>Seis tonos.</b> Cercano, profesional, deportivo, urgente, premium o juvenil.</li>
+        <li><b>Historial.</b> Tus packs quedan guardados para repetir el torneo el año que viene.</li>
+      </ul>
+    </div>
+    <div class="pack">
+      <div class="pack-head">
+        <img src="assets/img/logo-mark.svg" alt="" width="34" height="34">
+        <div><b>Open de Primavera</b><span>Pack generado · tono cercano</span></div>
+      </div>
+      <div class="tabs" id="packTabs" role="tablist"></div>
+      <pre class="pack-body" id="packBody" aria-live="polite"></pre>
+      <p class="muted small">Texto de ejemplo</p>
+    </div>
+  </div>
+</section>
+
+<section class="band ball-band">
+  <div class="wrap split">
+    <div class="club-art">
+      <div class="phone"><div class="notch"></div>
+        <div class="clubpage">
+          <div class="cp-logo">CE</div>
+          <b>Club Pádel Ejemplo</b>
+          <span class="cp-sub">Reservas y comunidad</span>
+          <div class="cp-live"><span class="dot"></span> Libres hoy</div>
+          <div class="cp-slots"><span>18:00 · P2</span><span>19:30 · P4</span><span>21:00 · P1</span></div>
+          <a>Reservar pista</a><a>Grupo de WhatsApp</a><a>Instagram</a><a>Cómo llegar</a>
+        </div>
+      </div>
+    </div>
+    <div>
+      <h2>Un enlace para tu bio que siempre está al día.</h2>
+      <p class="sub">Cada club tiene su página: reservar, grupos de WhatsApp, Instagram, cómo llegar y las pistas libres de hoy actualizadas solas. Ponla en la bio, en un QR en recepción o en el cristal de la pista.</p>
+      <p class="url-demo">padelpromos.es/c/<b>tu-club</b></p>
+    </div>
+  </div>
+</section>
+
+<section class="band light" id="precios">
+  <div class="wrap">
+    <h2 class="center">Precios claros. Sin permanencia.</h2>
+    <p class="sub center">Empieza con 14 días de prueba. Te ayudamos a conectar Playtomic.</p>
+    <div class="plans">
+      <article class="plan">
+        <h3>Club</h3>
+        <p class="price"><b>15 €</b>/mes</p>
+        <p class="for">Para clubs que quieren comunicar sin perder tiempo.</p>
+        <ul><li>Stories de pistas libres con tu marca</li><li>Pack de torneos con IA, ilimitado</li><li>Lectura de carteles</li><li>Página del club</li></ul>
+        <a href="#demo" class="btn line" data-plan="Club">Empezar</a>
+      </article>
+      <article class="plan star">
+        <span class="tag">El más completo</span>
+        <h3>Pro</h3>
+        <p class="price"><b>25 €</b>/mes</p>
+        <p class="for">Para clubs con Playtomic que quieren llenar huecos cada día.</p>
+        <ul><li>Todo lo del plan Club</li><li>Conexión con Playtomic: huecos detectados solos</li><li>Página del club con pistas libres en directo</li><li>Ayuda para la puesta en marcha</li></ul>
+        <a href="#demo" class="btn ball" data-plan="Pro">Empezar</a>
+      </article>
+      <article class="plan">
+        <h3>Agencia</h3>
+        <p class="price"><b>39 €</b>/mes</p>
+        <p class="for">Para quien lleva las redes de varios clubs.</p>
+        <ul><li>Todo lo del plan Pro</li><li>Un acceso por cada club</li><li>Una sola factura</li><li>Soporte directo</li></ul>
+        <a href="#demo" class="btn line" data-plan="Agencia">Hablemos</a>
+      </article>
+    </div>
+    <p class="muted center small">Precios sin IVA.</p>
+  </div>
+</section>
+
+<section class="band light alt" id="faq">
+  <div class="wrap narrow">
+    <h2>Preguntas frecuentes</h2>
+    <details><summary>¿Puede PadelPromos cambiar o cancelar reservas?</summary><p>No. Usamos la API oficial de Playtomic para clubs en modo lectura: solo consultamos qué pistas están ocupadas. Nunca creamos, movemos ni cancelamos nada.</p></details>
+    <details><summary>¿Cómo consigo las claves de Playtomic?</summary><p>En Playtomic Manager, en Settings → Developer tools, creas unas credenciales y copias el Client ID, el secreto y el identificador del club. Las pegas en tu panel y listo. Si tu plan de Playtomic no incluye la API, te lo decimos al conectar.</p></details>
+    <details><summary>Uso Sportelia u otra plataforma. ¿Me sirve?</summary><p>Sí. Las stories se pueden crear marcando los huecos a mano en segundos, y el pack de torneos funciona igual con tu enlace de inscripción de Sportelia o de cualquier otra web.</p></details>
+    <details><summary>¿Qué pasa con mis claves?</summary><p>Se guardan cifradas en nuestro servidor y nunca se muestran de nuevo, ni siquiera en tu panel. Puedes borrarlas o cambiarlas cuando quieras.</p></details>
+    <details><summary>¿Tengo permanencia?</summary><p>No. Pagas mes a mes y puedes darte de baja cuando quieras.</p></details>
+    <details><summary>¿Quién escribe los textos de los torneos?</summary><p>La IA de Claude, de Anthropic, a partir de los datos de tu torneo. Solo usa lo que le das: no se inventa premios, horarios ni plazas. Siempre puedes editar el texto antes de publicarlo.</p></details>
+  </div>
+</section>
+
+<section class="band court" id="demo">
+  <div class="wrap split">
+    <div>
+      <h2>Te lo enseñamos con los datos de tu club.</h2>
+      <p class="sub">Déjanos tus datos y te escribimos para preparar la demo y los 14 días de prueba.</p>
+      <p class="contact">También en <a href="mailto:hola@padelpromos.es">hola@padelpromos.es</a></p>
+    </div>
+    <form class="leadform card" id="leadForm" novalidate>
+      <div class="form-grid">
+        <label>Tu nombre<input id="lName" name="name" required autocomplete="name"></label>
+        <label>Club<input id="lClub" name="club" autocomplete="organization"></label>
+        <label>Ciudad<input id="lCity" name="city" autocomplete="address-level2"></label>
+        <label>Teléfono<input id="lPhone" name="phone" type="tel" autocomplete="tel"></label>
+        <label class="full">Email<input id="lEmail" name="email" type="email" autocomplete="email"></label>
+        <label class="full">¿Qué usáis para las reservas?
+          <select id="lPlatform" name="platform"><option>Playtomic</option><option>Sportelia</option><option>Otra</option><option>Ninguna</option></select>
+        </label>
+        <label class="full">¿Algo que debamos saber?<textarea id="lMsg" name="message" rows="3"></textarea></label>
+        <label class="hp">No rellenar<input name="web" tabindex="-1" autocomplete="off"></label>
+      </div>
+      <button class="btn ball wide" id="lSend">Pedir mi demo</button>
+      <p class="form-msg" id="lOut" role="status"></p>
+    </form>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <img src="assets/img/logo-white.svg" alt="PadelPromos" width="180" height="38">
+    <nav><a href="#pistas">Pistas libres</a><a href="#torneos">Torneos</a><a href="#precios">Precios</a><a href="app/">Acceso clubs</a></nav>
+    <p>© 2026 PadelPromos · hola@padelpromos.es</p>
+    <p class="small">Playtomic y Sportelia son marcas de sus respectivos propietarios. PadelPromos es un servicio independiente.</p>
+  </div>
+</footer>
+
+<script src="assets/js/story.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>

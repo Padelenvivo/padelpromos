@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Club · PadelPromos</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,700..900&family=Inter:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#1652F0;--acc:#E4F53B;--ink:#fff;--acc-ink:#0B1630}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:radial-gradient(700px 500px at 50% -10%,rgba(255,255,255,.22),transparent 60%),var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:flex;justify-content:center;padding:max(28px,env(safe-area-inset-top)) 16px 40px}
+main{width:min(100%,460px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
+.logo{width:104px;height:104px;border-radius:50%;background:#fff center/72% no-repeat;display:grid;place-items:center;font:900 34px Archivo,sans-serif;color:var(--bg);box-shadow:0 18px 40px -16px rgba(0,0,0,.45);border:4px solid var(--acc)}
+h1{font:900 30px/1.1 Archivo,sans-serif;font-stretch:110%;margin:6px 0 0}
+.city{opacity:.8;margin:0}
+.box{width:100%;padding:18px;border-radius:24px;background:rgba(255,255,255,.12)}
+.box h2{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 12px;font:800 18px Archivo,sans-serif;font-stretch:110%}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--acc);animation:p 1.8s infinite}
+@keyframes p{50%{opacity:.35}}
+.slots{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.slots span{padding:8px 12px;border-radius:999px;background:var(--acc);color:var(--acc-ink);font-weight:700;font-size:15px}
+.slots small{font-weight:600;opacity:.75}
+.none{opacity:.85;margin:0}
+.upd{font-size:13px;opacity:.7;margin:10px 0 0}
+.links{width:100%;display:grid;gap:10px}
+.links a{display:flex;align-items:center;justify-content:center;min-height:56px;padding:0 18px;border-radius:18px;background:#fff;color:#0B1630;text-decoration:none;font-weight:700;box-shadow:0 10px 24px -14px rgba(0,0,0,.5);transition:transform .15s}
+.links a:hover{transform:translateY(-2px)}
+.links a.main{background:var(--acc);color:var(--acc-ink)}
+a:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.foot{margin-top:18px;font-size:13px;opacity:.7}
+.foot a{color:inherit}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="m"><p>Cargando…</p></main>
+<script>
+{
+  const m = document.getElementById('m');
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const slug = (location.pathname.match(/\/c\/([a-z0-9-]+)/) || [])[1] || new URLSearchParams(location.search).get('s') || '';
+  const ink = hex => { const n = parseInt(hex.slice(1), 16), l = c => { c /= 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+    const L = .2126 * l(n >> 16) + .7152 * l((n >> 8) & 255) + .0722 * l(n & 255); return L > .36 ? '#0B1630' : '#FFFFFF'; };
+  async function load() {
+    let d;
+    try { const r = await fetch('/api/?a=public_club&slug=' + encodeURIComponent(slug)); d = await r.json(); if (!r.ok) throw new Error(d.error); }
+    catch (e) { m.innerHTML = `<h1>Club no encontrado</h1><p class="city">Revisa el enlace.</p><div class="foot"><a href="/">PadelPromos</a></div>`; return; }
+    const c = d.club, root = document.documentElement.style;
+    root.setProperty('--bg', c.color_bg); root.setProperty('--acc', c.color_accent);
+    root.setProperty('--ink', ink(c.color_bg)); root.setProperty('--acc-ink', ink(c.color_accent));
+    document.title = c.name;
+    const links = [['url_booking', 'Reservar pista', 1], ['url_whatsapp', 'Grupo de WhatsApp'], ['url_tournaments', 'Próximos torneos'], ['url_instagram', 'Instagram'], ['url_maps', 'Cómo llegar'], ['url_web', 'Web del club']]
+      .filter(([k]) => /^https?:\/\//.test(c[k] || ''));
+    const day = d.days.map(x => {
+      const label = x.name === 'hoy' ? 'Libres hoy' : 'Libres mañana';
+      const s = x.gaps.slice(0, 12);
+      return `<div class="box"><h2>${x.name === 'hoy' ? '<span class="dot"></span>' : ''}${label}</h2>${s.length
+        ? `<div class="slots">${s.map(g => `<span>${esc(g.from)} <small>· ${esc(g.court)}</small></span>`).join('')}</div>`
+        : '<p class="none">Ahora mismo no quedan huecos libres.</p>'}</div>`;
+    }).join('');
+    m.innerHTML = `
+      <div class="logo" style="${c.logo ? `background-image:url('${esc(c.logo)}')` : ''}">${c.logo ? '' : esc(c.name.slice(0, 2).toUpperCase())}</div>
+      <h1>${esc(c.name)}</h1>${c.city ? `<p class="city">${esc(c.city)}</p>` : ''}
+      ${d.live ? day + `<p class="upd">Actualizado ${d.updated ? new Date(d.updated).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : ''}</p>` : ''}
+      <nav class="links">${links.map(([k, t, main]) => `<a class="${main ? 'main' : ''}" href="${esc(c[k])}" target="_blank" rel="noopener">${t}</a>`).join('')}
+        ${c.phone ? `<a href="tel:${esc(c.phone.replace(/\s/g, ''))}">Llamar · ${esc(c.phone)}</a>` : ''}</nav>
+      <div class="foot">Página creada con <a href="/">PadelPromos</a></div>`;
+  }
+  load();
+  setInterval(load, 5 * 60 * 1000);
+}
+</script>
+</body>
+</html>

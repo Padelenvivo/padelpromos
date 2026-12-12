@@ -1,0 +1,11 @@
+{
+    "require": {
+        "anthropic-ai/sdk": "^1.20",
+        "guzzlehttp/guzzle": "^7"
+    },
+    "config": {
+        "platform": {
+            "php": "8.1.0"
+        }
+    }
+}
