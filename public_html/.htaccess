@@ -18,7 +18,7 @@ RewriteRule ^(agenda|resultados)\.html$ / [L,R=301]
 RewriteRule ^landings(/.*)?$ / [L,R=301]
 
 # Archivos ocultos y de sistema
-RewriteRule (^|/)\. - [F]
+RewriteRule (^|/)\.(?!well-known/) - [F]
 <FilesMatch "\.(sql|md|lock|json|bak|log)$">
   Require all denied
 </FilesMatch>
