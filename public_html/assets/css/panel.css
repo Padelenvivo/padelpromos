@@ -173,3 +173,16 @@ tr.click{cursor:pointer}tr.click:hover td{background:#F7F9FE}
   table{font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* huecos a mano (sin API de Playtomic) */
+.mtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.mtools .wait{opacity:.7;pointer-events:none}
+.mgrid{overflow-x:auto;border:1px solid var(--line);border-radius:16px;padding:4px;-webkit-overflow-scrolling:touch}
+.mgrid table{border-collapse:separate;border-spacing:4px;width:max-content;min-width:100%}
+.mgrid th{padding:4px 6px;border:0;font-size:12px;text-align:center}
+.mgrid tbody th{position:sticky;left:0;z-index:1;background:#fff;text-align:left;color:var(--ink);font-size:13px;white-space:normal;min-width:96px;max-width:150px}
+.mgrid td{padding:0;border:0}
+.cell{width:58px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:#fff;cursor:pointer;font:700 11px Inter,sans-serif;color:#fff}
+.cell:hover{border-color:var(--court)}
+.cell.on{background:var(--court);border-color:var(--court)}
+.cell:disabled{cursor:not-allowed;border-color:transparent;background:repeating-linear-gradient(45deg,#F3F6FC 0 6px,#E6EBF5 6px 12px)}

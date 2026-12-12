@@ -63,7 +63,7 @@ a:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
     m.innerHTML = `
       <div class="logo" style="${c.logo ? `background-image:url('${esc(c.logo)}')` : ''}">${c.logo ? '' : esc(c.name.slice(0, 2).toUpperCase())}</div>
       <h1>${esc(c.name)}</h1>${c.city ? `<p class="city">${esc(c.city)}</p>` : ''}
-      ${d.live ? day + `<p class="upd">Actualizado ${d.updated ? new Date(d.updated).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : ''}</p>` : ''}
+      ${d.live ? day + `<p class="upd">Actualizado ${d.updated ? new Date(d.updated).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : ''}</p>` : d.manual ? day : ''}
       <nav class="links">${links.map(([k, t, main]) => `<a class="${main ? 'main' : ''}" href="${esc(c[k])}" target="_blank" rel="noopener">${t}</a>`).join('')}
         ${c.phone ? `<a href="tel:${esc(c.phone.replace(/\s/g, ''))}">Llamar · ${esc(c.phone)}</a>` : ''}</nav>
       <div class="foot">Página creada con <a href="/">PadelPromos</a></div>`;

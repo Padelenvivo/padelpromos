@@ -48,16 +48,17 @@
         <aside class="side">
           <img src="/assets/img/logo-white.svg" alt="PadelPromos" class="logo">
           ${NAV.map(([k, t, i]) => `<a class="nav" href="#${k}" data-v="${k}">${I[i]}<span>${t}</span></a>`).join('')}
-          <div class="who"><b>${esc(c.name)}</b>${esc(S.d.plan)}${asClub ? ' · vista de administrador' : ''}<button class="btn ghost small" id="out">${asClub ? 'Volver al admin' : 'Cerrar sesión'}</button></div>
+          <div class="who"><b>${esc(c.name)}</b>${esc(S.d.plan)}${asClub ? ' · vista de administrador' : ''}<button class="btn ghost small" id="logout">${asClub ? 'Volver al admin' : 'Cerrar sesión'}</button></div>
         </aside>
         <main class="main" id="main"></main>
       </div>
       <nav class="tabbar">${NAV.map(([k, t, i]) => `<a href="#${k}" data-v="${k}">${I[i]}<span>${t}</span></a>`).join('')}</nav>`;
     const out = () => asClub ? (location.href = '/admin/#clubs') : logout();
-    $('#out').onclick = out; $('#out2').onclick = out;
+    $('#logout').onclick = out; $('#out2').onclick = out;
   }
 
   function route() {
+    flushManual();
     const v = location.hash.slice(1);
     S.view = NAV.some(n => n[0] === v) ? v : 'hoy';
     document.querySelectorAll('[data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === S.view));
@@ -69,7 +70,7 @@
   function viewHoy() {
     const c = S.d.club;
     $('#main').innerHTML = `
-      <div class="top"><div><h1>Pistas libres</h1><p class="muted">Marca los huecos que quieras anunciar y crea la story.</p></div>
+      <div class="top"><div><h1>Pistas libres</h1><p class="muted">${c.playtomic ? 'Marca los huecos que quieras anunciar y crea la story.' : 'Marca las franjas libres de cada día (o sube una captura de Playtomic) y crea la story.'}</p></div>
         ${c.playtomic ? '<button class="btn" id="syncBtn">Leer Playtomic ahora</button>' : ''}</div>
       <div class="card">
         <div class="days" id="days">${S.d.days.map(d => `<button data-d="${d.date}" class="${d.date === S.date ? 'on' : ''}">${esc(cap(d.name))}<b>${d.day}</b></button>`).join('')}</div>
@@ -77,26 +78,25 @@
         <div id="gaps"></div>
       </div>
       <div class="row end" style="margin-top:16px"><span class="muted" id="selInfo"></span><button class="btn primary" id="toStory">Crear story</button></div>`;
-    $('#days').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.date = b.dataset.d; S.selected.clear(); viewHoy(); };
+    $('#days').onclick = async e => { const b = e.target.closest('button'); if (!b) return; await flushManual(); S.date = b.dataset.d; S.selected.clear(); viewHoy(); };
     $('#syncBtn') && ($('#syncBtn').onclick = e => busy(e.target, async () => {
       const r = await api('sync_now', { body: {} });
       if (r.result && !r.result.ok) toast(r.result.error, true); else toast('Playtomic leído');
       await loadGaps(true);
     }));
-    $('#toStory').onclick = () => {
+    $('#toStory').onclick = async () => {
       const day = S.d.days.find(d => d.date === S.date);
       S.story.day = day.name === 'hoy' || day.name === 'mañana' ? `${day.name}, ${day.weekday}` : `${day.weekday} ${day.day}`;
-      if (S.selected.size) S.story.slots = [...S.selected.values()].sort((a, b) => a.time.localeCompare(b.time)).map(g => ({ ...g }));
+      if (!c.playtomic && S.m) {
+        await flushManual();
+        const list = S.m.gaps.map(g => ({ time: g.from, court: g.court, kind: cap(g.kind) }));
+        if (!list.length) return toast('Marca antes alguna franja libre', true);
+        if (list.length > 6) toast(`Hay ${list.length} huecos: en la story caben 6, salen los primeros`);
+        S.story.slots = list.slice(0, 6);
+      } else if (S.selected.size) S.story.slots = [...S.selected.values()].sort((a, b) => a.time.localeCompare(b.time)).map(g => ({ ...g }));
       location.hash = 'story';
     };
-    if (!c.playtomic) {
-      $('#status').innerHTML = '';
-      $('#gaps').innerHTML = `<div class="empty"><b>Conecta tu Playtomic y verás aquí los huecos de cada día</b>
-        Lo configuras en un par de minutos en «Mi club». Mientras tanto, puedes crear la story marcando los huecos a mano.
-        <div class="row" style="justify-content:center;margin-top:14px"><a class="btn primary" href="#club">Conectar Playtomic</a><a class="btn" href="#story">Crear story a mano</a></div></div>`;
-      $('#toStory').hidden = true;
-      return;
-    }
+    if (!c.playtomic) return manualDay();
     loadGaps();
   }
 
@@ -125,6 +125,132 @@
     }
     selInfo();
   }
+  /* ───────── Huecos a mano / captura (sin API de Playtomic) ───────── */
+  const ck = x => `${x.court_id}|${x.from}`;
+  const plural = w => (w === 'sábado' || w === 'domingo') ? w + 's' : w;
+  let saveTimer = null, pendingJob = null, saving = null;
+
+  async function manualDay() {
+    S.m = null;
+    $('#status').innerHTML = '';
+    const courts = S.d.courts.filter(x => x.active && x.id);
+    if (!courts.length) {
+      $('#gaps').innerHTML = `<div class="empty"><b>Primero añade tus pistas</b>Ponles nombre en «Mi club» y aquí podrás marcar sus franjas libres.<div class="row" style="justify-content:center;margin-top:14px"><a class="btn primary" href="#club">Añadir pistas</a></div></div>`;
+      $('#toStory').hidden = true; $('#selInfo').textContent = '';
+      return;
+    }
+    $('#gaps').innerHTML = '<p class="empty">Cargando…</p>';
+    const date = S.date;
+    let r;
+    try { r = await api('manual_get', { query: { date } }); }
+    catch (e) { $('#gaps').innerHTML = `<p class="note err">${esc(e.message)}</p>`; return; }
+    if (date !== S.date || S.view !== 'hoy') return;
+    S.m = { ...r, set: new Set(r.cells.map(ck)) };
+    renderManual();
+  }
+
+  function renderManual() {
+    const m = S.m, courts = S.d.courts.filter(x => x.active && x.id), past = new Set(m.past);
+    const day = S.d.days.find(d => d.date === S.date), wd = plural(day.weekday);
+    $('#status').innerHTML = `<span class="tag ${m.from_template ? 'blue' : ''}">${m.from_template ? `Cargado de tu horario habitual de los ${esc(wd)}` : 'Toca las franjas que estén libres'}</span>`
+      + (S.d.ai ? `<span class="small muted">Lecturas de captura que te quedan hoy: <b id="readsLeft">${m.reads_left}</b></span>` : '');
+    $('#gaps').innerHTML = `
+      <div class="mtools">
+        ${S.d.ai ? '<label class="btn primary small" id="capBtn" tabindex="0">Subir captura de Playtomic<input type="file" id="capIn" accept="image/png,image/jpeg,image/webp" hidden></label>' : ''}
+        <button class="btn small" id="mYest" ${m.yesterday.length ? '' : 'disabled'}>Copiar de ayer</button>
+        <button class="btn small" id="mTpl">Guardar como habitual de los ${esc(wd)}</button>
+        <button class="btn small" id="mClear">Borrar todo</button>
+        <span class="small muted" id="mSaved" aria-live="polite"></span>
+      </div>
+      ${S.d.ai ? '<p class="small muted" style="margin:0 0 10px">Haz una captura del cuadrante de Playtomic de ese día y súbela, o pégala aquí con Cmd+V. Después revisa las franjas marcadas.</p>' : ''}
+      <div class="mgrid"><table><thead><tr><th scope="col">Pista</th>${m.grid.map(t => `<th scope="col">${t}</th>`).join('')}</tr></thead>
+        <tbody>${courts.map(ct => `<tr><th scope="row">${esc(ct.name)}</th>${m.grid.map(t => {
+          const k = `${ct.id}|${t}`, on = m.set.has(k);
+          return `<td><button class="cell ${on ? 'on' : ''}" data-k="${k}" aria-pressed="${on}" ${past.has(t) ? 'disabled' : ''} aria-label="${esc(ct.name)} a las ${t}">${on ? 'Libre' : ''}</button></td>`;
+        }).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="small muted" style="margin:10px 0 0">Las franjas que ya han empezado salen rayadas. ¿Tienes la API de Playtomic? <a href="#club">Conéctala en «Mi club»</a> y los huecos saldrán solos.</p>`;
+    $('#gaps').querySelector('tbody').onclick = e => {
+      const b = e.target.closest('.cell'); if (!b || b.disabled) return;
+      const k = b.dataset.k, on = !m.set.has(k);
+      on ? m.set.add(k) : m.set.delete(k);
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = on ? 'Libre' : '';
+      queueSave();
+    };
+    $('#mYest').onclick = () => { const p = new Set(m.past), g = new Set(m.grid); m.set = new Set(m.yesterday.filter(x => g.has(x.from) && !p.has(x.from)).map(ck)); renderManual(); queueSave(0); toast('Copiado de ayer'); };
+    $('#mClear').onclick = () => { if (!m.set.size) return; m.set.clear(); renderManual(); queueSave(0); };
+    $('#mTpl').onclick = e => busy(e.target, async () => {
+      await api('manual_template', { body: { date: S.date, cells: cellsOf(m) } });
+      toast(m.set.size ? `Guardado: los próximos ${wd} saldrán ya marcados` : `Horario habitual de los ${wd} borrado`);
+    });
+    const ci = $('#capIn');
+    if (ci) {
+      ci.onchange = e => e.target.files[0] && readCapture(e.target.files[0]);
+      $('#capBtn').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ci.click(); } };
+    }
+    selInfoManual();
+  }
+
+  const cellsOf = m => [...m.set].map(k => { const [court_id, from] = k.split('|'); return { court_id: +court_id, from }; });
+
+  function queueSave(delay = 600) {
+    const m = S.m; if (!m) return;
+    $('#mSaved') && ($('#mSaved').textContent = 'Guardando…');
+    clearTimeout(saveTimer);
+    const job = { date: m.date, cells: cellsOf(m) };
+    pendingJob = job;
+    saveTimer = setTimeout(() => { saveTimer = null; pendingJob = null; saving = doSave(job); }, delay);
+  }
+
+  async function doSave(job) {
+    try {
+      const r = await api('manual_save', { body: job });
+      if (S.m && S.m.date === job.date) { S.m.gaps = r.gaps; selInfoManual(); $('#mSaved') && ($('#mSaved').textContent = 'Guardado'); }
+    } catch (e) { toast(e.message, true); $('#mSaved') && ($('#mSaved').textContent = 'No se pudo guardar'); }
+    finally { saving = null; }
+  }
+
+  /** Antes de cambiar de día o ir a la story, guarda lo pendiente. */
+  async function flushManual() {
+    if (saveTimer) { const job = pendingJob; clearTimeout(saveTimer); saveTimer = null; pendingJob = null; saving = doSave(job); }
+    if (saving) await saving;
+  }
+
+  function selInfoManual() {
+    const n = S.m ? S.m.gaps.length : 0;
+    $('#toStory').hidden = false;
+    $('#selInfo').textContent = n ? `${n} ${n === 1 ? 'hueco libre' : 'huecos libres'} para la story` : 'Marca las franjas libres para crear la story';
+  }
+
+  async function readCapture(file) {
+    if (!S.m) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return toast('Sube la captura en PNG, JPG o WEBP', true);
+    if (file.size > 5 * 1024 * 1024) return toast('La captura no puede pasar de 5 MB', true);
+    await flushManual();
+    const date = S.date, btn = $('#capBtn');
+    const fd = new FormData(); fd.append('captura', file); fd.append('date', date);
+    if (btn) { btn.classList.add('wait'); btn.firstChild.textContent = 'Leyendo la captura…'; }
+    try {
+      const r = await api('capture_read', { form: fd });
+      if (S.date !== date || !S.m) return;
+      S.m.reads_left = r.reads_left;
+      if (r.not_grid) return toast('Esa imagen no parece un cuadrante de pistas. Prueba con otra captura.', true);
+      if (!r.cells.length) return toast('No he encontrado huecos libres en la captura. Revísala o márcalos a mano.', true);
+      const past = new Set(S.m.past);
+      S.m.set = new Set(r.cells.filter(x => !past.has(x.from)).map(ck));
+      S.m.from_template = false;
+      renderManual(); queueSave(0);
+      toast(`He marcado ${S.m.set.size} franjas libres: revísalas antes de crear la story`);
+    } catch (e) { toast(e.message, true); }
+    finally { const b = $('#capBtn'); if (b) { b.classList.remove('wait'); b.firstChild.textContent = 'Subir captura de Playtomic'; } }
+  }
+
+  document.addEventListener('paste', e => {
+    if (S.view !== 'hoy' || !S.m || S.d.club.playtomic || !S.d.ai) return;
+    const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+    if (!item) return;
+    e.preventDefault(); readCapture(item.getAsFile());
+  });
+
   function selInfo() { const n = S.selected.size; $('#selInfo').textContent = n ? `${n} ${n === 1 ? 'hueco elegido' : 'huecos elegidos'}` : 'Sin huecos elegidos: podrás añadirlos a mano'; }
 
   /* ───────── Story ───────── */
@@ -143,7 +269,7 @@
             </div>
           </div>
           <div class="card">
-            <div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">Huecos</h3><a href="#hoy" class="small">Elegir de Playtomic</a></div>
+            <div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">Huecos</h3><a href="#hoy" class="small">Elegir de pistas libres</a></div>
             <div id="slotRows"></div>
             <button class="btn small" id="addSlot">+ Añadir hueco</button>
             <p class="small muted" style="margin:10px 0 0">Caben hasta 6. El primero sale más grande en el estilo «Última hora».</p>
@@ -346,6 +472,7 @@
               <label class="full">Client ID<input name="pt_client_id" value="${esc(c.pt_client_id)}" autocomplete="off"></label>
               <label class="full">Secreto<input name="pt_secret" type="password" autocomplete="new-password" placeholder="${c.playtomic ? 'Guardado · escribe uno nuevo solo para cambiarlo' : ''}"></label>
             </div>
+            ${c.playtomic ? '' : '<p class="note" style="margin-top:12px">¿No tienes la API de Playtomic (es de pago)? No pasa nada: en «Pistas libres» puedes subir una captura de tu cuadrante o marcar los huecos a mano.</p>'}
             ${c.last_sync_error ? `<p class="note err" style="margin-top:12px">${esc(c.last_sync_error)}</p>` : ''}
             <div class="row" style="margin-top:14px"><button class="btn primary">Guardar y probar</button>${c.playtomic ? '<button type="button" class="btn danger" id="ptClear">Desconectar</button>' : ''}</div>
           </form>

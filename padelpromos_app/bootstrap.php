@@ -15,7 +15,7 @@ $GLOBALS['PP_CFG'] = require PP_ROOT . '/config.php';
 date_default_timezone_set(cfg('timezone', 'Europe/Madrid'));
 
 require PP_ROOT . '/vendor/autoload.php';
-foreach (['Db', 'Http', 'Auth', 'Crypto', 'Playtomic', 'Slots', 'Ai', 'Clubs'] as $f) {
+foreach (['Db', 'Http', 'Auth', 'Crypto', 'Playtomic', 'Slots', 'Ai', 'Clubs', 'Manual'] as $f) {
     require PP_ROOT . "/lib/$f.php";
 }
 

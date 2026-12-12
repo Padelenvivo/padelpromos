@@ -102,6 +102,9 @@ CREATE TABLE IF NOT EXISTS leads (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Las tablas manual_slots, slot_templates y ai_reads (huecos a mano y lectura de capturas)
+-- las crea solas lib/Manual.php la primera vez que se usan.
+
 CREATE TABLE IF NOT EXISTS login_attempts (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   k VARCHAR(190) NOT NULL,

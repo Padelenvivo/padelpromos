@@ -60,8 +60,10 @@ try {
             if (!$c) fail('Club no encontrado', 404);
             $c = pt_sync_if_due($c);
             $days = array_slice(next_days(2), 0, 2);
-            foreach ($days as &$d) $d['gaps'] = pt_enabled($c) ? free_gaps($c, $d['date']) : [];
-            json_out(['club' => club_public($c), 'live' => pt_enabled($c), 'days' => $days,
+            foreach ($days as &$d) $d['gaps'] = pt_enabled($c) ? free_gaps($c, $d['date']) : manual_gaps($c, $d['date']);
+            unset($d);
+            $manual = !pt_enabled($c) && array_filter(array_column($days, 'gaps'));
+            json_out(['club' => club_public($c), 'live' => pt_enabled($c), 'manual' => (bool) $manual, 'days' => $days,
                 'updated' => $c['last_sync_at'] ? gmdate('c', strtotime($c['last_sync_at'] . ' UTC')) : null]);
 
         // ───────────── Acceso ─────────────
@@ -108,9 +110,38 @@ try {
             $date = s('date', 10, $_GET);
             if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) $date = next_days(1)[0]['date'];
             $c = pt_sync_if_due($c);
-            json_out(['date' => $date, 'live' => pt_enabled($c), 'gaps' => pt_enabled($c) ? free_gaps($c, $date) : [],
+            json_out(['date' => $date, 'live' => pt_enabled($c), 'gaps' => pt_enabled($c) ? free_gaps($c, $date) : manual_gaps($c, $date),
                 'last_sync_at' => $c['last_sync_at'] ? gmdate('c', strtotime($c['last_sync_at'] . ' UTC')) : null,
                 'last_sync_error' => $c['last_sync_error']]);
+
+        // Huecos a mano / captura (clubs sin la API de Playtomic)
+        case 'manual_get':
+            ['club' => $c] = require_club();
+            json_out(manual_day($c, valid_day(s('date', 10, $_GET))));
+
+        case 'manual_save':
+            ['club' => $c] = require_club();
+            $date = valid_day(s('date', 10));
+            manual_save_day($c, $date, (array) (body()['cells'] ?? []));
+            json_out(['ok' => true, 'cells' => manual_cells((int) $c['id'], $date), 'gaps' => manual_gaps($c, $date)]);
+
+        case 'manual_template':
+            ['club' => $c] = require_club();
+            $date = valid_day(s('date', 10));
+            $cells = save_template_cells($c, weekday_of($date), (array) (body()['cells'] ?? []));
+            json_out(['ok' => true, 'saved' => count($cells)]);
+
+        case 'capture_read':
+            ['club' => $c] = require_club();
+            $date = valid_day(s('date', 10, $_POST));
+            $f = $_FILES['captura'] ?? null;
+            if (!$f || $f['error'] !== UPLOAD_ERR_OK) fail('No se recibió la captura');
+            if ($f['size'] > 5 * 1024 * 1024) fail('La captura no puede pasar de 5 MB');
+            $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
+            if (!in_array($mime, ['image/png', 'image/jpeg', 'image/webp'], true)) fail('Sube la captura en PNG, JPG o WEBP');
+            $r = capture_to_cells($c, $date, base64_encode((string) file_get_contents($f['tmp_name'])), $mime);
+            @unlink($f['tmp_name']); // la imagen no se guarda
+            json_out($r + ['reads_left' => capture_reads_left((int) $c['id'])]);
 
         case 'sync_now':
             ['club' => $c] = require_club();
