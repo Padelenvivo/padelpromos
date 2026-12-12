@@ -49,9 +49,10 @@ try {
             $id = insert('leads', ['name' => $name, 'club' => s('club', 160), 'city' => s('city', 120), 'phone' => $phone,
                 'email' => filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : '', 'platform' => s('platform', 40), 'message' => s('message', 2000)]);
             if ($to = cfg('lead_notify')) {
-                @mail($to, "Nueva solicitud de demo: " . s('club', 160), "Nombre: $name\nClub: " . s('club', 160) . "\nCiudad: " . s('city', 120)
-                    . "\nTeléfono: $phone\nEmail: $email\nPlataforma: " . s('platform', 40) . "\n\n" . s('message', 2000),
-                    "From: " . cfg('mail_from') . "\r\nContent-Type: text/plain; charset=utf-8");
+                $rows = ['Nombre' => $name, 'Club' => s('club', 160), 'Ciudad' => s('city', 120), 'Teléfono' => $phone, 'Email' => $email, 'Plataforma' => s('platform', 40)];
+                $html = '<p><b>Nueva solicitud de demo</b></p><p>' . implode('<br>', array_map(fn($k, $v) => $k . ': ' . htmlspecialchars($v, ENT_QUOTES), array_keys($rows), $rows))
+                    . '</p><p>' . nl2br(htmlspecialchars(s('message', 2000), ENT_QUOTES)) . '</p>';
+                send_mail((string) $to, 'Nueva solicitud de demo: ' . s('club', 160), $html, filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : null);
             }
             json_out(['ok' => true, 'id' => $id]);
 

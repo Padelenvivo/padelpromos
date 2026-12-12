@@ -96,6 +96,7 @@ function day_label(string $date): string
 function morning_send(array $club, bool $test = false): array
 {
     morning_tables();
+    if (!mail_ready()) return ['ok' => false, 'error' => 'El envío de emails no está configurado todavía (falta brevo_api_key en config.php).'];
     $to = morning_recipients($club);
     if (!$to) return ['ok' => false, 'error' => 'El club no tiene ningún email de acceso ni de contacto.'];
     $date = today_local()->format('Y-m-d');
@@ -130,12 +131,9 @@ function morning_send(array $club, bool $test = false): array
         . '<p style="margin:0 0 4px;font-weight:700;color:#1652F0">PadelPromos</p><h1 style="font-size:22px;margin:0 0 14px">' . $h($club['name']) . '</h1>'
         . $body . '</div><p style="color:#4F5B75;font-size:12px;text-align:center">Recibes este email porque activaste «Story cada mañana» en tu panel. Lo puedes desactivar en «Mi club».</p></div></body></html>';
 
-    $from = (string) cfg('mail_from', '');
-    $headers = "MIME-Version: 1.0\r\nContent-Type: text/html; charset=utf-8\r\n"
-        . ($from ? 'From: PadelPromos <' . $from . ">\r\nReply-To: $from\r\n" : '');
     $sent = 0;
-    foreach ($to as $email) if (@mail($email, mb_encode_mimeheader(($test ? '[Prueba] ' : '') . $subject, 'UTF-8'), $html, $headers)) $sent++;
-    return $sent ? ['ok' => true, 'sent' => $sent, 'gaps' => count($gaps)] : ['ok' => false, 'error' => 'El servidor no pudo enviar el email.'];
+    foreach ($to as $email) if (send_mail($email, ($test ? '[Prueba] ' : '') . $subject, $html)) $sent++;
+    return $sent ? ['ok' => true, 'sent' => $sent, 'gaps' => count($gaps)] : ['ok' => false, 'error' => 'No se pudo enviar el email. Revisa la configuración de envío (brevo_api_key).'];
 }
 
 /** Lo llama el cron cada 10 minutos: envía a los clubs cuya hora ya ha llegado y que aún no lo han recibido hoy. */

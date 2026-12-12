@@ -31,6 +31,9 @@ return [
     'lead_notify' => 'hola@padelpromos.es',
     'mail_from' => 'hola@padelpromos.es',
 
+    // Envío de emails con Brevo (app.brevo.com → SMTP y API → Claves API). Muchos hostings desactivan mail() de PHP.
+    'brevo_api_key' => '',
+
     // Planes: precio mensual (para el resumen del admin) y packs de torneo al mes (null = ilimitados)
     'plans' => [
         'prueba'  => ['name' => 'Prueba 14 días', 'price' => 0,  'packs' => 5],
