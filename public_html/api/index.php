@@ -22,7 +22,7 @@ header('Referrer-Policy: same-origin');
 $a = preg_replace('/[^a-z_]/', '', $_GET['a'] ?? '');
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 start_session();
-if ($post && !in_array($a, ['lead'], true)) csrf_check();
+if ($post && !in_array($a, ['lead', 'link_click'], true)) csrf_check();
 
 try {
     switch ($a) {
@@ -64,8 +64,37 @@ try {
             foreach ($days as &$d) $d['gaps'] = pt_enabled($c) ? free_gaps($c, $d['date']) : manual_gaps($c, $d['date']);
             unset($d);
             $manual = !pt_enabled($c) && array_filter(array_column($days, 'gaps'));
+            $page = link_page($c);
+            if (empty($_GET['r'])) link_hit((int) $c['id']); // visita (las recargas automáticas no cuentan)
             json_out(['club' => club_public($c), 'live' => pt_enabled($c), 'manual' => (bool) $manual, 'days' => $days,
+                'page' => $page, 'links' => array_map(fn($l) => ['id' => $l['id'], 'title' => $l['title'], 'url' => $l['url'], 'icon' => $l['icon'], 'highlight' => $l['highlight']],
+                    club_links((int) $c['id'], true)),
                 'updated' => $c['last_sync_at'] ? gmdate('c', strtotime($c['last_sync_at'] . ' UTC')) : null]);
+
+        case 'link_click':
+            // Lo envía la página del club con sendBeacon al pulsar un enlace (sin sesión ni CSRF: solo suma un clic).
+            if (!$post) fail('Método no permitido', 405);
+            $c = one("SELECT id FROM clubs WHERE slug=? AND public_page=1", [s('slug', 80)]);
+            if ($c && (int) s('l', 12) > 0) link_hit((int) $c['id'], (int) s('l', 12));
+            json_out(['ok' => true]);
+
+        case 'card':
+            // Tarjeta de fidelización /t/CÓDIGO. Si quien la abre tiene la sesión del panel de ese club, puede sumar y canjear.
+            $m = loyalty_by_code(s('code', 80, $_GET));
+            if (!$m) fail('Tarjeta no encontrada', 404);
+            $c = one("SELECT * FROM clubs WHERE id=? AND status IN ('activo','prueba')", [$m['club_id']]);
+            if (!$c) fail('Tarjeta no disponible', 404);
+            $prog = loyalty_program($c);
+            $staff = card_staff($c);
+            $pub = loyalty_member_out($m);
+            $out = ['club' => club_public($c), 'program' => ['name' => $prog['name'], 'unit' => $prog['unit'], 'per_visit' => $prog['per_visit'], 'enabled' => $prog['enabled'],
+                    'terms' => $prog['terms'], 'rewards' => array_values(array_filter($prog['rewards'], fn($r) => $r['active']))],
+                'member' => ['id' => $pub['id'], 'code' => $pub['code'], 'name' => $pub['name'], 'points' => $pub['points'], 'visits' => $pub['visits'],
+                    'redeemed' => $pub['redeemed'], 'url' => $pub['url'], 'created_at' => $pub['created_at'], 'last_visit_at' => $pub['last_visit_at']],
+                'events' => array_map(fn($e) => array_diff_key($e, ['by' => 1, 'note' => 1]), loyalty_events((int) $m['id'], 10)),
+                'staff' => $staff ? ['name' => $staff['name'] ?: $staff['email']] : null];
+            if ($staff) $out['csrf'] = $_SESSION['csrf'];
+            json_out($out);
 
         case 'story_day':
             // Enlace del email de cada mañana: abre la story del día sin iniciar sesión (enlace firmado y con caducidad).
@@ -202,6 +231,74 @@ try {
             if (!in_array($mime, ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'application/pdf'], true)) fail('Sube el cartel en JPG, PNG, WEBP o PDF');
             json_out(['fields' => ai_read_poster(base64_encode((string) file_get_contents($f['tmp_name'])), $mime)]);
 
+        // Multienlace (página /c/slug)
+        case 'links_get':
+            ['club' => $c] = require_club();
+            json_out(['page' => link_page($c), 'links' => club_links((int) $c['id']), 'stats' => link_stats((int) $c['id'], 30),
+                'url' => rtrim((string) cfg('app_url', ''), '/') . '/c/' . $c['slug'], 'public_page' => (bool) $c['public_page']]);
+
+        case 'links_save':
+            ['club' => $c] = require_club();
+            links_save($c, body());
+            if (array_key_exists('public_page', body())) update('clubs', (int) $c['id'], ['public_page' => empty(body()['public_page']) ? 0 : 1]);
+            json_out(['ok' => true, 'page' => link_page($c), 'links' => club_links((int) $c['id'])]);
+
+        // Fidelización
+        case 'loyalty_get':
+            ['club' => $c] = require_club();
+            json_out(['program' => loyalty_program($c), 'stats' => loyalty_stats($c), 'recent' => loyalty_recent($c)]);
+
+        case 'loyalty_program_save':
+            ['club' => $c] = require_club();
+            json_out(['ok' => true, 'program' => loyalty_program_save($c, body())]);
+
+        case 'loyalty_members':
+            ['club' => $c] = require_club();
+            json_out(loyalty_members($c, s('q', 80, $_GET), 50, (int) ($_GET['offset'] ?? 0), s('order', 10, $_GET)));
+
+        case 'loyalty_member':
+            ['club' => $c] = require_club();
+            $m = loyalty_member($c, (int) ($_GET['id'] ?? 0));
+            json_out(['member' => loyalty_member_out($m), 'events' => loyalty_events((int) $m['id'], 50)]);
+
+        case 'loyalty_find':
+            ['club' => $c] = require_club();
+            $m = loyalty_by_code(s('code', 200, $_GET));
+            if (!$m) fail('No hay ninguna tarjeta con ese código.', 404);
+            if ((int) $m['club_id'] !== (int) $c['id']) fail('Esa tarjeta es de otro club.', 403);
+            json_out(['member' => loyalty_member_out($m)]);
+
+        case 'loyalty_member_save':
+            ['user' => $u, 'club' => $c] = require_club();
+            json_out(['ok' => true, 'member' => loyalty_member_save($c, body() + ['_by' => staff_name($u)])]);
+
+        case 'loyalty_member_delete':
+            ['club' => $c] = require_club();
+            $m = loyalty_member($c, (int) (body()['id'] ?? 0));
+            q("DELETE FROM loyalty_members WHERE id=?", [$m['id']]);
+            json_out(['ok' => true]);
+
+        case 'loyalty_add':
+            ['user' => $u, 'club' => $c] = require_club();
+            $pts = isset(body()['points']) && body()['points'] !== '' ? (int) body()['points'] : null;
+            $m = loyalty_add($c, (int) (body()['id'] ?? 0), $pts, s('note', 200), staff_name($u), !empty(body()['force']));
+            json_out(['ok' => true, 'member' => $m]);
+
+        case 'loyalty_redeem':
+            ['user' => $u, 'club' => $c] = require_club();
+            json_out(['ok' => true, 'member' => loyalty_redeem($c, (int) (body()['id'] ?? 0), (int) (body()['reward_id'] ?? 0), staff_name($u))]);
+
+        case 'loyalty_adjust':
+            ['user' => $u, 'club' => $c] = require_club();
+            $pts = max(-100000, min(100000, (int) (body()['points'] ?? 0)));
+            if ($pts === 0) fail('Pon cuántos quieres sumar o quitar.');
+            loyalty_member($c, (int) (body()['id'] ?? 0));
+            json_out(['ok' => true, 'member' => loyalty_move($c, (int) body()['id'], 'ajuste', $pts, '', s('note', 200) ?: 'Ajuste manual', staff_name($u))]);
+
+        case 'loyalty_csv':
+            ['club' => $c] = require_club();
+            loyalty_csv($c);
+
         case 'password_change':
             ['user' => $u] = require_club();
             if (!$u['id']) fail('Solo el usuario del club puede cambiar su contraseña');
@@ -229,6 +326,7 @@ try {
             json_out(['clubs' => $count, 'mrr' => $mrr, 'playtomic' => $pt, 'sync_errors' => $syncErr,
                 'leads_new' => (int) one("SELECT COUNT(*) n FROM leads WHERE status='nuevo'")['n'],
                 'packs_month' => (int) one("SELECT COUNT(*) n FROM packs WHERE created_at >= ?", [gmdate('Y-m-01 00:00:00')])['n'],
+                'loyalty_members' => (function () { loyalty_tables(); return (int) one("SELECT COUNT(*) n FROM loyalty_members")['n']; })(),
                 'plans' => cfg('plans'),
                 'recent_leads' => all("SELECT id, name, club, city, created_at, status FROM leads ORDER BY id DESC LIMIT 5")]);
 
@@ -333,4 +431,24 @@ try {
 } catch (PDOException $e) {
     error_log('PadelPromos DB: ' . $e->getMessage());
     fail('Error de base de datos', 500);
+}
+
+/** Nombre de quien hace la acción, para el historial de la tarjeta. */
+function staff_name(array $u): string
+{
+    return $u['id'] ? ($u['name'] ?: $u['email']) : 'Administrador';
+}
+
+/** Usuario del panel con sesión abierta en el club de la tarjeta (o el admin), o null. */
+function card_staff(array $club): ?array
+{
+    if (!empty($_SESSION['club'])) {
+        $u = one("SELECT id, club_id, email, name FROM club_users WHERE id=?", [$_SESSION['club']]);
+        if ($u && (int) $u['club_id'] === (int) $club['id']) return $u;
+    }
+    if (!empty($_SESSION['admin'])) {
+        $a = one("SELECT id, email, name FROM admins WHERE id=?", [$_SESSION['admin']]);
+        if ($a) return ['id' => 0, 'email' => $a['email'], 'name' => 'Administrador'];
+    }
+    return null;
 }

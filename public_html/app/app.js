@@ -37,7 +37,7 @@
     img.src = S.d.club.logo;
   }
 
-  const NAV = [['hoy', 'Pistas libres', 'hoy'], ['story', 'Story', 'story'], ['torneos', 'Torneos', 'trofeo'], ['club', 'Mi club', 'club']];
+  const NAV = [['hoy', 'Pistas libres', 'hoy'], ['story', 'Story', 'story'], ['torneos', 'Torneos', 'trofeo'], ['enlaces', 'Enlaces', 'enlaces'], ['socios', 'Socios', 'socios'], ['club', 'Mi club', 'club']];
 
   function shell() {
     const c = S.d.club;
@@ -52,7 +52,7 @@
         </aside>
         <main class="main" id="main"></main>
       </div>
-      <nav class="tabbar">${NAV.map(([k, t, i]) => `<a href="#${k}" data-v="${k}">${I[i]}<span>${t}</span></a>`).join('')}</nav>`;
+      <nav class="tabbar">${NAV.map(([k, t, i]) => `<a href="#${k}" data-v="${k}">${I[i]}<span>${t === 'Pistas libres' ? 'Pistas' : t}</span></a>`).join('')}</nav>`;
     const out = () => asClub ? (location.href = '/admin/#clubs') : logout();
     $('#logout').onclick = out; $('#out2').onclick = out;
   }
@@ -62,7 +62,9 @@
     const v = location.hash.slice(1);
     S.view = NAV.some(n => n[0] === v) ? v : 'hoy';
     document.querySelectorAll('[data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === S.view));
-    ({ hoy: viewHoy, story: viewStory, torneos: viewTorneos, club: viewClub })[S.view]();
+    const views = { hoy: viewHoy, story: viewStory, torneos: viewTorneos, club: viewClub };
+    if (views[S.view]) views[S.view]();
+    else window.PPViews[S.view]({ S, $, main: $('#main'), rerender: route });
     window.scrollTo(0, 0);
   }
 
@@ -474,12 +476,7 @@
             </div>
             <div class="sep"></div>
             <h2>Página del club</h2>
-            <label class="check"><input type="checkbox" name="public_page" ${c.public_page ? 'checked' : ''}> Página pública activa</label>
-            <p class="small" style="margin:8px 0 14px"><a href="${esc(pub)}" target="_blank" rel="noopener">${esc(pub)}</a></p>
-            <div class="fields">
-              ${[['url_booking', 'Reservar pista (Playtomic, web…)'], ['url_whatsapp', 'Grupo de WhatsApp'], ['url_instagram', 'Instagram'], ['url_maps', 'Google Maps'], ['url_web', 'Web del club'], ['url_tournaments', 'Torneos (Sportelia…)']]
-                .map(([k, t]) => `<label class="full">${t}<input name="${k}" value="${esc(c[k])}" type="url" placeholder="https://"></label>`).join('')}
-            </div>
+            <p class="small muted" style="margin:0">Tu página con todos tus enlaces (tipo Linktree) se edita en <a href="#enlaces">Enlaces</a>: <a href="${esc(pub)}" target="_blank" rel="noopener">${esc(pub)}</a></p>
             <button class="btn primary" style="margin-top:16px">Guardar cambios</button>
           </form>
           ${S.d.user.id ? `<form class="card" id="fPass"><h2>Contraseña</h2><div class="fields">
@@ -523,7 +520,7 @@
       </div>`;
     renderCourts();
     $('#fClub').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => {
-      const fd = Object.fromEntries(new FormData(e.target)); fd.public_page = e.target.public_page.checked;
+      const fd = Object.fromEntries(new FormData(e.target));
       const r = await api('club_save', { body: fd }); S.d.club = r.club; toast('Guardado'); viewClub();
     }); };
     $('#logoIn').onchange = e => { const f = e.target.files[0]; if (!f) return; const fd = new FormData(); fd.append('logo', f);

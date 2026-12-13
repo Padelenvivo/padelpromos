@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<title>Mi tarjeta</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,700..900&family=Inter:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#1652F0;--acc:#E4F53B;--ink:#fff;--acc-ink:#0B1630}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:radial-gradient(700px 500px at 50% -10%,rgba(255,255,255,.22),transparent 60%),var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:flex;justify-content:center;padding:max(20px,env(safe-area-inset-top)) 16px 40px}
+main{width:min(100%,440px);display:flex;flex-direction:column;gap:14px}
+h1,h2{font-family:Archivo,sans-serif;font-stretch:110%;margin:0;line-height:1.1}
+p{margin:0}
+.muted{opacity:.8;font-size:14px}
+.card{position:relative;overflow:hidden;border-radius:26px;padding:20px;background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.25);box-shadow:0 24px 50px -24px rgba(0,0,0,.55)}
+.card::after{content:"";position:absolute;right:-70px;bottom:-90px;width:200px;height:200px;border-radius:50%;border:26px solid var(--acc);opacity:.22}
+.head{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+.logo{width:52px;height:52px;border-radius:50%;background:#fff center/72% no-repeat;display:grid;place-items:center;font:900 18px Archivo,sans-serif;color:var(--bg);flex:none;border:3px solid var(--acc)}
+.head h1{font-size:20px}
+.who{margin-top:18px;position:relative;z-index:1}
+.who small{display:block;opacity:.75;font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.who b{font:900 24px Archivo,sans-serif;font-stretch:110%}
+.bal{display:flex;align-items:baseline;gap:8px;margin-top:6px;position:relative;z-index:1}
+.bal b{font:900 54px/1 Archivo,sans-serif;font-stretch:115%;color:var(--acc)}
+.qr{background:#fff;border-radius:22px;padding:16px;display:grid;justify-items:center;gap:6px;color:#0B1630;text-align:center}
+.qr img{width:min(70vw,240px);height:auto;image-rendering:pixelated}
+.code{font:700 15px ui-monospace,Menlo,monospace;letter-spacing:.12em}
+.box{border-radius:22px;padding:18px;background:rgba(255,255,255,.12)}
+.box h2{font-size:18px;margin-bottom:12px}
+.stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.stamp{aspect-ratio:1;border-radius:50%;border:2.5px dashed rgba(255,255,255,.5);display:grid;place-items:center;font:900 14px Archivo,sans-serif;opacity:.8}
+.stamp.on{border:0;background:var(--acc);color:var(--acc-ink);opacity:1}
+.stamp svg{width:58%;height:58%}
+.rw{display:grid;gap:6px;padding:10px 0;border-top:1px solid rgba(255,255,255,.18)}
+.rw:first-of-type{border-top:0;padding-top:0}
+.rw header{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.bar{height:10px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.ready{color:var(--acc);font-weight:800}
+.ev{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.15);font-size:14px}
+.ev:first-of-type{border-top:0}
+.ev b.pos{color:var(--acc)}
+.staff{border-radius:22px;padding:18px;background:#fff;color:#0B1630;display:grid;gap:10px;box-shadow:0 24px 50px -24px rgba(0,0,0,.6)}
+.staff h2{font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.staff .tag{font:700 12px Inter,sans-serif;padding:3px 10px;border-radius:99px;background:#E3F6EA;color:#127A3F}
+.btn{min-height:54px;border:0;border-radius:16px;background:#F3F6FC;color:#0B1630;font:700 16px Inter,sans-serif;cursor:pointer;padding:0 16px}
+.btn.main{background:#1652F0;color:#fff;font-size:18px;min-height:62px}
+.btn.gold{background:#E4F53B;color:#0B1630}
+.btn:disabled{opacity:.5;cursor:wait}
+.row{display:flex;gap:8px}
+.row input{flex:1;min-height:54px;border:1.5px solid #DFE5F1;border-radius:16px;padding:0 14px;font:16px Inter,sans-serif}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.terms{font-size:13px;opacity:.75;white-space:pre-line}
+.foot{text-align:center;font-size:13px;opacity:.7}
+.foot a{color:inherit}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0B1630;color:#fff;padding:14px 20px;border-radius:14px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
+.toast.show{opacity:1}.toast.err{background:#C0262D}
+.pop{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.18)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="m"><p>Cargando tu tarjeta…</p></main>
+<script src="/assets/js/qrcode.js"></script>
+<script>
+{
+  const m = document.getElementById('m');
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const code = (location.pathname.match(/\/t\/([A-Za-z0-9]+)/) || [])[1] || new URLSearchParams(location.search).get('c') || '';
+  const ink = hex => { const n = parseInt(hex.slice(1), 16), l = c => { c /= 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+    const L = .2126 * l(n >> 16) + .7152 * l((n >> 8) & 255) + .0722 * l(n & 255); return L > .36 ? '#0B1630' : '#FFFFFF'; };
+  const ball = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6a9 9 0 0 1 0 12.8M18.4 5.6a9 9 0 0 0 0 12.8"/></svg>';
+  let D = null, csrf = '', tt;
+
+  function toast(msg, err) {
+    let t = document.querySelector('.toast');
+    if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
+    t.textContent = msg; t.classList.toggle('err', !!err); t.classList.add('show');
+    clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 3200);
+  }
+  const unitOne = u => ({ sellos: 'sello', puntos: 'punto', visitas: 'visita' }[u] || u);
+  const n = (v, u) => `${v} ${Math.abs(v) === 1 ? unitOne(u) : u}`;
+  const when = iso => new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+
+  async function load() {
+    try {
+      const r = await fetch('/api/?a=card&code=' + encodeURIComponent(code), { credentials: 'same-origin' });
+      const d = await r.json(); if (!r.ok) throw new Error(d.error);
+      D = d; if (d.csrf) csrf = d.csrf;
+    } catch (e) {
+      m.innerHTML = `<div class="box" style="text-align:center"><h1>Tarjeta no encontrada</h1><p class="muted" style="margin-top:8px">Revisa el enlace o pide tu tarjeta en el club.</p></div>`;
+      return;
+    }
+    render();
+  }
+
+  function render(popped) {
+    const { club: c, program: p, member: mb, events, staff } = D, root = document.documentElement.style;
+    root.setProperty('--bg', c.color_bg); root.setProperty('--acc', c.color_accent);
+    root.setProperty('--ink', ink(c.color_bg)); root.setProperty('--acc-ink', ink(c.color_accent));
+    document.title = `${p.name} · ${c.name}`;
+    const rewards = p.rewards;
+    // Con un único premio pequeño se ve como tarjeta de sellos; si no, saldo y barras por premio.
+    const stampMode = rewards.length === 1 && rewards[0].cost <= 20;
+    let progress = '';
+    if (stampMode) {
+      const goal = rewards[0].cost, have = Math.min(mb.points, goal);
+      progress = `<div class="box"><h2>${have >= goal ? `<span class="ready">¡Ya tienes tu ${esc(rewards[0].name.toLowerCase())}!</span>` : `${n(goal - have, p.unit)} para: ${esc(rewards[0].name)}`}</h2>
+        <div class="stamps">${Array.from({ length: goal }, (_, i) => `<div class="stamp ${i < have ? 'on' : ''} ${popped && i === have - 1 ? 'pop' : ''}">${i < have ? ball : i + 1}</div>`).join('')}</div></div>`;
+    } else if (rewards.length) {
+      progress = `<div class="box"><h2>Premios</h2>${rewards.map(r => `<div class="rw"><header><span>${esc(r.name)}</span><span>${mb.points >= r.cost ? '<span class="ready">¡Disponible!</span>' : `${mb.points}/${r.cost}`}</span></header>
+        <div class="bar"><i style="width:${Math.min(100, Math.round(mb.points / r.cost * 100))}%"></i></div></div>`).join('')}</div>`;
+    }
+    const q = qrcode(0, 'M'); q.addData(mb.url); q.make();
+    m.innerHTML = `
+      ${staff ? staffBox() : ''}
+      <div class="card">
+        <div class="head"><div class="logo" style="${c.logo ? `background-image:url('${esc(c.logo)}')` : ''}">${c.logo ? '' : esc(c.name.slice(0, 2).toUpperCase())}</div>
+          <div><h1>${esc(c.name)}</h1><p class="muted">${esc(p.name)}</p></div></div>
+        <div class="who"><small>Socio</small><b>${esc(mb.name)}</b></div>
+        <div class="bal"><b class="${popped ? 'pop' : ''}">${mb.points}</b><span>${esc(mb.points === 1 ? unitOne(p.unit) : p.unit)}</span></div>
+      </div>
+      ${p.enabled ? '' : '<div class="box"><b>La tarjeta del club está en pausa.</b><p class="muted">Tu saldo se mantiene.</p></div>'}
+      <div class="qr"><img src="${q.createDataURL(8, 2)}" alt="Código QR de tu tarjeta" width="240" height="240"><span class="code">${esc(mb.code.replace(/(.{5})/, '$1 '))}</span>
+        <span style="font-size:13px;color:#4F5B75">Enséñalo en recepción cada vez que juegues</span></div>
+      ${progress}
+      ${events.length ? `<div class="box"><h2>Últimos movimientos</h2>${events.map(e => `<div class="ev"><span>${e.kind === 'canjear' ? `Canje: ${esc(e.reward)}` : e.kind === 'sumar' ? 'Visita' : 'Ajuste'} · ${when(e.at)}</span><b class="${e.points > 0 ? 'pos' : ''}">${e.points > 0 ? '+' : ''}${e.points}</b></div>`).join('')}</div>` : ''}
+      <p class="muted" style="text-align:center">Guarda esta página en tu móvil: en el navegador pulsa <b>Compartir → Añadir a pantalla de inicio</b>.</p>
+      ${p.terms ? `<p class="terms">${esc(p.terms)}</p>` : ''}
+      <div class="foot"><a href="/c/${esc(c.slug)}">${esc(c.name)}</a> · Tarjeta creada con <a href="/">PadelPromos</a></div>`;
+    if (staff) bindStaff();
+  }
+
+  function staffBox() {
+    const { program: p, member: mb, staff } = D;
+    return `<div class="staff" id="staff"><h2>Sumar o canjear <span class="tag">${esc(staff.name)}</span></h2>
+      <button class="btn main" id="sAdd">+${n(p.per_visit, p.unit)} por esta visita</button>
+      <div class="row"><input id="sPts" type="number" inputmode="numeric" min="1" max="1000" placeholder="Otra cantidad" aria-label="Otra cantidad"><button class="btn" id="sAddN">Sumar</button></div>
+      ${p.rewards.map(r => `<button class="btn gold" data-rw="${r.id}" ${mb.points < r.cost ? 'disabled title="Saldo insuficiente"' : ''}>Canjear: ${esc(r.name)} (−${r.cost})</button>`).join('')}
+      <a href="/app/#socios" style="font-size:14px;color:#1652F0;text-align:center">Abrir el panel de socios</a></div>`;
+  }
+
+  function bindStaff() {
+    const st = document.getElementById('staff');
+    document.getElementById('sAdd').onclick = e => act(e.target, 'loyalty_add', { id: D.member.id });
+    document.getElementById('sAddN').onclick = e => {
+      const v = parseInt(document.getElementById('sPts').value, 10);
+      if (!(v > 0)) return toast('Pon cuántos quieres sumar', true);
+      act(e.target, 'loyalty_add', { id: D.member.id, points: v });
+    };
+    st.addEventListener('click', e => {
+      const b = e.target.closest('[data-rw]'); if (!b) return;
+      const r = D.program.rewards.find(x => x.id === +b.dataset.rw);
+      if (confirm(`¿Canjear «${r.name}» por ${n(r.cost, D.program.unit)}?`)) act(b, 'loyalty_redeem', { id: D.member.id, reward_id: r.id });
+    });
+  }
+
+  async function act(btn, action, body) {
+    btn.disabled = true;
+    try {
+      const qs = new URLSearchParams({ a: action, club: D.club.id });
+      const r = await fetch('/api/?' + qs, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF': csrf }, body: JSON.stringify(body) });
+      const j = await r.json();
+      if (r.status === 409 && j.confirm) { if (confirm(j.confirm)) return act(btn, action, { ...body, force: 1 }); return; }
+      if (!r.ok) throw new Error(j.error || 'Algo ha fallado');
+      const before = D.member.points;
+      await load();
+      const diff = D.member.points - before;
+      toast(diff >= 0 ? `+${n(diff, D.program.unit)} · ahora tiene ${D.member.points}` : `Canjeado · le quedan ${D.member.points}`);
+      if (diff > 0) render(true);
+      if (navigator.vibrate) navigator.vibrate(60);
+    } catch (e) { toast(e.message, true); }
+    finally { btn.disabled = false; }
+  }
+
+  load();
+}
+</script>
+</body>
+</html>

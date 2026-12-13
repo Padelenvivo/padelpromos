@@ -71,3 +71,16 @@ En el servidor debe quedar así:
 ## Cambiar precios o límites
 
 En `config.php`, bloque `plans`: precio (para el resumen del admin) y packs de torneo al mes (`null` = ilimitados). Los precios de la web pública están en `public_html/index.html`, sección «Precios».
+
+## Actualización 13-dic-2026: Enlaces (multienlace) y Socios (fidelización)
+
+Sube estos archivos a las mismas carpetas, sustituyendo los que ya hay. **No hace falta tocar `config.php` ni volver a pasar `install.php`**: las tablas nuevas se crean solas la primera vez que se usan.
+
+- `padelpromos_app/bootstrap.php`, `padelpromos_app/lib/Links.php`, `padelpromos_app/lib/Loyalty.php`
+- Web: `.htaccess` (añade la dirección `/t/CODIGO`), `api/index.php`, `app/index.html`, `app/app.js`, `app/app-plus.js`, `c/index.html`, `t/index.html` (carpeta nueva),
+  `assets/css/panel.css`, `assets/js/panel-core.js`, `assets/js/link-icons.js`, `assets/js/jsqr.js`
+
+En el servidor actual la web está en `/home2/oloyyrvl/public_html/padelpromos.es/` y `api/index.php` lleva un arreglo a mano (`dirname(__DIR__, 3)`): el `api/index.php` nuevo ya busca `padelpromos_app` solo subiendo carpetas, así que vale tal cual.
+
+- **Enlaces** (`/app/#enlaces`): la página `/c/club` pasa a ser un multienlace tipo Linktree. Los enlaces que el club tenía en «Mi club» se copian solos la primera vez. Cuenta visitas y clics, y descarga un cartel con QR.
+- **Socios** (`/app/#socios`): el club da de alta a sus clientes; cada uno recibe una tarjeta `/t/CODIGO` con su QR (por WhatsApp o en PNG para imprimir). En recepción se escanea con «Escanear tarjeta» o con la cámara del móvil con la sesión del panel abierta, y se suman sellos/puntos o se canjean premios.

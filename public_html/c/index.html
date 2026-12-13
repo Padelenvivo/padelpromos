@@ -25,9 +25,17 @@ h1{font:900 30px/1.1 Archivo,sans-serif;font-stretch:110%;margin:6px 0 0}
 .none{opacity:.85;margin:0}
 .upd{font-size:13px;opacity:.7;margin:10px 0 0}
 .links{width:100%;display:grid;gap:10px}
-.links a{display:flex;align-items:center;justify-content:center;min-height:56px;padding:0 18px;border-radius:18px;background:#fff;color:#0B1630;text-decoration:none;font-weight:700;box-shadow:0 10px 24px -14px rgba(0,0,0,.5);transition:transform .15s}
+.bio{margin:0;max-width:400px;white-space:pre-line}
+.links a{position:relative;display:flex;align-items:center;justify-content:center;min-height:58px;padding:0 54px;border-radius:18px;background:#fff;color:#0B1630;text-decoration:none;font-weight:700;box-shadow:0 10px 24px -14px rgba(0,0,0,.5);transition:transform .15s;line-height:1.25}
+.links a svg{position:absolute;left:16px;top:50%;width:24px;height:24px;transform:translateY(-50%)}
 .links a:hover{transform:translateY(-2px)}
-.links a.main{background:var(--acc);color:var(--acc-ink)}
+.links a.main{background:var(--acc);color:var(--acc-ink);min-height:64px;font-size:17px}
+.links.acento a{background:var(--acc);color:var(--acc-ink)}
+.links.acento a.main{background:#fff;color:#0B1630}
+.links.borde a{background:transparent;color:var(--ink);border:2px solid currentColor;box-shadow:none}
+.links.borde a.main{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.share{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.share svg{width:20px;height:20px}
 a:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 .foot{margin-top:18px;font-size:13px;opacity:.7}
 .foot a{color:inherit}
@@ -36,6 +44,7 @@ a:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 </head>
 <body>
 <main id="m"><p>Cargando…</p></main>
+<script src="/assets/js/link-icons.js"></script>
 <script>
 {
   const m = document.getElementById('m');
@@ -43,16 +52,17 @@ a:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
   const slug = (location.pathname.match(/\/c\/([a-z0-9-]+)/) || [])[1] || new URLSearchParams(location.search).get('s') || '';
   const ink = hex => { const n = parseInt(hex.slice(1), 16), l = c => { c /= 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
     const L = .2126 * l(n >> 16) + .7152 * l((n >> 8) & 255) + .0722 * l(n & 255); return L > .36 ? '#0B1630' : '#FFFFFF'; };
+  let first = true;
   async function load() {
     let d;
-    try { const r = await fetch('/api/?a=public_club&slug=' + encodeURIComponent(slug)); d = await r.json(); if (!r.ok) throw new Error(d.error); }
+    try { const r = await fetch('/api/?a=public_club&slug=' + encodeURIComponent(slug) + (first ? '' : '&r=1')); d = await r.json(); if (!r.ok) throw new Error(d.error); first = false; }
     catch (e) { m.innerHTML = `<h1>Club no encontrado</h1><p class="city">Revisa el enlace.</p><div class="foot"><a href="/">PadelPromos</a></div>`; return; }
     const c = d.club, root = document.documentElement.style;
     root.setProperty('--bg', c.color_bg); root.setProperty('--acc', c.color_accent);
     root.setProperty('--ink', ink(c.color_bg)); root.setProperty('--acc-ink', ink(c.color_accent));
     document.title = c.name;
-    const links = [['url_booking', 'Reservar pista', 1], ['url_whatsapp', 'Grupo de WhatsApp'], ['url_tournaments', 'Próximos torneos'], ['url_instagram', 'Instagram'], ['url_maps', 'Cómo llegar'], ['url_web', 'Web del club']]
-      .filter(([k]) => /^https?:\/\//.test(c[k] || ''));
+    const page = d.page || { show_slots: true, show_phone: true, button_style: 'blanco', bio: '' };
+    const links = (d.links || []).filter(l => /^(https?:\/\/|tel:|mailto:)/i.test(l.url));
     const day = d.days.map(x => {
       const label = x.name === 'hoy' ? 'Libres hoy' : 'Libres mañana';
       const s = x.gaps.slice(0, 12);
@@ -63,11 +73,23 @@ a:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
     m.innerHTML = `
       <div class="logo" style="${c.logo ? `background-image:url('${esc(c.logo)}')` : ''}">${c.logo ? '' : esc(c.name.slice(0, 2).toUpperCase())}</div>
       <h1>${esc(c.name)}</h1>${c.city ? `<p class="city">${esc(c.city)}</p>` : ''}
-      ${d.live ? day + `<p class="upd">Actualizado ${d.updated ? new Date(d.updated).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : ''}</p>` : d.manual ? day : ''}
-      <nav class="links">${links.map(([k, t, main]) => `<a class="${main ? 'main' : ''}" href="${esc(c[k])}" target="_blank" rel="noopener">${t}</a>`).join('')}
-        ${c.phone ? `<a href="tel:${esc(c.phone.replace(/\s/g, ''))}">Llamar · ${esc(c.phone)}</a>` : ''}</nav>
+      ${page.bio ? `<p class="bio">${esc(page.bio)}</p>` : ''}
+      ${!page.show_slots ? '' : d.live ? day + `<p class="upd">Actualizado ${d.updated ? new Date(d.updated).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : ''}</p>` : d.manual ? day : ''}
+      <nav class="links ${esc(page.button_style)}">${links.map(l => `<a class="${l.highlight ? 'main' : ''}" href="${esc(l.url)}" data-l="${l.id}" ${/^https?:/i.test(l.url) ? 'target="_blank" rel="noopener"' : ''}>${PPIcons.icon(l.icon, l.url)}${esc(l.title)}</a>`).join('')}
+        ${c.phone && page.show_phone ? `<a href="tel:${esc(c.phone.replace(/\s/g, ''))}" data-l="0">${PPIcons.ICONS.telefono}Llamar · ${esc(c.phone)}</a>` : ''}</nav>
+      <button class="share" id="share" aria-label="Compartir esta página"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>
       <div class="foot">Página creada con <a href="/">PadelPromos</a></div>`;
   }
+  // Clics: se cuentan sin frenar la navegación
+  m.addEventListener('click', e => {
+    const a = e.target.closest('a[data-l]');
+    if (a && +a.dataset.l > 0 && navigator.sendBeacon) navigator.sendBeacon('/api/?a=link_click', new Blob([JSON.stringify({ slug, l: a.dataset.l })], { type: 'application/json' }));
+    if (e.target.closest('#share')) {
+      const url = location.origin + '/c/' + slug;
+      if (navigator.share) navigator.share({ title: document.title, url }).catch(() => {});
+      else navigator.clipboard?.writeText(url).then(() => alert('Enlace copiado'));
+    }
+  });
   load();
   setInterval(load, 5 * 60 * 1000);
 }
