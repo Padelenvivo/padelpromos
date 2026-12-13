@@ -171,6 +171,7 @@ function loyalty_member_save(array $club, array $b): array
         if (!$m) fail('Socio no encontrado', 404);
         if (!empty($b['consent']) && !$m['consent_at']) $row['consent_at'] = utc_now();
         update('loyalty_members', $id, $row);
+        if ($row['name'] !== $m['name']) wallet_touch($m['code']);
     } else {
         if (empty($b['consent'])) fail('Marca que el cliente acepta darse de alta en la tarjeta del club.');
         $row += ['club_id' => $club['id'], 'code' => loyalty_new_code(), 'consent_at' => utc_now()];
@@ -234,6 +235,7 @@ function loyalty_move(array $club, int $memberId, string $kind, int $points, str
         if ($pdo->inTransaction()) $pdo->rollBack();
         throw $e;
     }
+    wallet_touch($m['code']); // el saldo se actualiza solo en Apple Wallet
     return loyalty_member_out(one("SELECT * FROM loyalty_members WHERE id=?", [$memberId]));
 }
 

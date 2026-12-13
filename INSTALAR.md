@@ -84,3 +84,10 @@ En el servidor actual la web está en `/home2/oloyyrvl/public_html/padelpromos.e
 
 - **Enlaces** (`/app/#enlaces`): la página `/c/club` pasa a ser un multienlace tipo Linktree. Los enlaces que el club tenía en «Mi club» se copian solos la primera vez. Cuenta visitas y clics, y descarga un cartel con QR.
 - **Socios** (`/app/#socios`): el club da de alta a sus clientes; cada uno recibe una tarjeta `/t/CODIGO` con su QR (por WhatsApp o en PNG para imprimir). En recepción se escanea con «Escanear tarjeta» o con la cámara del móvil con la sesión del panel abierta, y se suman sellos/puntos o se canjean premios.
+
+## Actualización 13-dic-2026 (2): Apple Wallet
+
+Archivos: `padelpromos_app/bootstrap.php`, `padelpromos_app/lib/Wallet.php` (nuevo), `padelpromos_app/lib/Loyalty.php`, y en la web `.htaccess`, `api/index.php`, `admin/index.html`, `admin/admin.js`, `app/index.html`, `t/index.html`.
+
+Se configura en `/admin/` → **Apple Wallet** (3 pasos, sin terminal ni Mac). Hace falta una cuenta de Apple Developer (99 €/año). La clave privada se crea en el servidor, en `padelpromos_app/wallet/` (fuera de la web, no se sube a GitHub). El certificado de Apple caduca cada año: un mes antes hay que repetir los pasos.
+Mientras no esté configurado no cambia nada para los clubs.

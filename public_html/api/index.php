@@ -22,7 +22,7 @@ header('Referrer-Policy: same-origin');
 $a = preg_replace('/[^a-z_]/', '', $_GET['a'] ?? '');
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 start_session();
-if ($post && !in_array($a, ['lead', 'link_click'], true)) csrf_check();
+if ($post && !in_array($a, ['lead', 'link_click', 'wallet_ws'], true)) csrf_check();
 
 try {
     switch ($a) {
@@ -78,6 +78,16 @@ try {
             if ($c && (int) s('l', 12) > 0) link_hit((int) $c['id'], (int) s('l', 12));
             json_out(['ok' => true]);
 
+        case 'wallet_ws':
+            // Servicio web de Apple Wallet: /wallet/v1/... (lo usan los iPhone, no el navegador)
+            wallet_web_service(preg_replace('~^v1/~', '', (string) ($_GET['p'] ?? '')));
+
+        case 'wallet_pass':
+            // Descarga del pase de Apple Wallet de una tarjeta (/api/?a=wallet_pass&code=…)
+            $m = loyalty_by_code(s('code', 80, $_GET));
+            if (!$m || !one("SELECT id FROM clubs WHERE id=? AND status IN ('activo','prueba')", [$m['club_id']])) fail('Tarjeta no encontrada', 404);
+            wallet_send_pass($m);
+
         case 'card':
             // Tarjeta de fidelización /t/CÓDIGO. Si quien la abre tiene la sesión del panel de ese club, puede sumar y canjear.
             $m = loyalty_by_code(s('code', 80, $_GET));
@@ -92,7 +102,7 @@ try {
                 'member' => ['id' => $pub['id'], 'code' => $pub['code'], 'name' => $pub['name'], 'points' => $pub['points'], 'visits' => $pub['visits'],
                     'redeemed' => $pub['redeemed'], 'url' => $pub['url'], 'created_at' => $pub['created_at'], 'last_visit_at' => $pub['last_visit_at']],
                 'events' => array_map(fn($e) => array_diff_key($e, ['by' => 1, 'note' => 1]), loyalty_events((int) $m['id'], 10)),
-                'staff' => $staff ? ['name' => $staff['name'] ?: $staff['email']] : null];
+                'staff' => $staff ? ['name' => $staff['name'] ?: $staff['email']] : null, 'wallet' => wallet_enabled()];
             if ($staff) $out['csrf'] = $_SESSION['csrf'];
             json_out($out);
 
@@ -415,6 +425,29 @@ try {
             if (!in_array($st, ['nuevo', 'contactado', 'demo', 'cliente', 'descartado'], true)) fail('Estado no válido');
             q("UPDATE leads SET status=? WHERE id=?", [$st, (int) (body()['id'] ?? 0)]);
             json_out(['ok' => true]);
+
+        // Apple Wallet (una configuración para toda la plataforma)
+        case 'admin_wallet':
+            require_admin();
+            json_out(wallet_status());
+
+        case 'admin_wallet_csr':
+            $adm = require_admin();
+            $csr = wallet_make_csr((string) $adm['email']);
+            json_out(['ok' => true, 'csr' => $csr, 'status' => wallet_status()]);
+
+        case 'admin_wallet_cert':
+            require_admin();
+            $f = $_FILES['cert'] ?? null;
+            if (!$f || $f['error'] !== UPLOAD_ERR_OK || $f['size'] > 20000) fail('Sube el archivo pass.cer que descargaste de Apple');
+            $raw = (string) file_get_contents($f['tmp_name']);
+            @unlink($f['tmp_name']);
+            json_out(['ok' => true, 'status' => wallet_install_cert($raw)]);
+
+        case 'admin_wallet_remove':
+            require_admin();
+            wallet_remove();
+            json_out(['ok' => true, 'status' => wallet_status()]);
 
         case 'admin_password':
             $a = require_admin();

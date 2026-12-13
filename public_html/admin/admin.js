@@ -5,7 +5,7 @@
   const S = { admin: null, plans: {}, clubs: [], leads: [] };
   const STATUS = { activo: ['ok', 'Activo'], prueba: ['blue', 'Prueba'], pausado: ['warn', 'Pausado'], baja: ['err', 'Baja'] };
   const LEAD = { nuevo: 'Nuevo', contactado: 'Contactado', demo: 'Demo hecha', cliente: 'Cliente', descartado: 'Descartado' };
-  const NAV = [['resumen', 'Resumen', 'resumen'], ['clubs', 'Clubs', 'clubs'], ['leads', 'Solicitudes', 'leads'], ['cuenta', 'Cuenta', 'cuenta']];
+  const NAV = [['resumen', 'Resumen', 'resumen'], ['clubs', 'Clubs', 'clubs'], ['leads', 'Solicitudes', 'leads'], ['wallet', 'Apple Wallet', 'socios'], ['cuenta', 'Cuenta', 'cuenta']];
   const tag = st => `<span class="tag ${(STATUS[st] || ['', st])[0]}">${esc((STATUS[st] || ['', st])[1])}</span>`;
 
   async function start() {
@@ -38,9 +38,46 @@
     const view = v === 'club' ? 'clubs' : (NAV.some(n => n[0] === v) ? v : 'resumen');
     document.querySelectorAll('[data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === view));
     $('#main').innerHTML = '<p class="empty">Cargando…</p>';
-    const fn = v === 'club' ? () => viewClub(id) : { resumen: viewResumen, clubs: viewClubs, leads: viewLeads, cuenta: viewCuenta }[view];
+    const fn = v === 'club' ? () => viewClub(id) : { resumen: viewResumen, clubs: viewClubs, leads: viewLeads, wallet: viewWallet, cuenta: viewCuenta }[view];
     fn().catch(e => { $('#main').innerHTML = `<p class="note err">${esc(e.message)}</p>`; });
     window.scrollTo(0, 0);
+  }
+
+  /* ───────── Apple Wallet ───────── */
+  async function viewWallet() {
+    const st = await api('admin_wallet');
+    const ok = b => b ? '<span class="tag ok">Sí</span>' : '<span class="tag err">No</span>';
+    const step = (n, done, title, body) => `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${n}. ${title}</h2>${done ? '<span class="tag ok">Hecho</span>' : ''}</div>${body}</div>`;
+    $('#main').innerHTML = `
+      <div class="top"><div><h1>Apple Wallet</h1><p class="muted">Para que los socios guarden su tarjeta en la app Cartera del iPhone y el saldo se actualice solo.</p></div>
+        ${st.enabled ? '<span class="tag ok">Activado</span>' : '<span class="tag">Sin activar</span>'}</div>
+      <div class="stack">
+        ${st.enabled ? `<p class="note ok">Funcionando con <b>${esc(st.pass_type_id)}</b> (equipo ${esc(st.team_id)}${st.cert_name ? ' · ' + esc(st.cert_name) : ''}). El certificado caduca el <b>${esc(st.cert_expires)}</b>: un mes antes, repite los pasos 1 a 3.
+          ${st.passes ? `<br>${st.passes} tarjeta${st.passes === 1 ? '' : 's'} guardada${st.passes === 1 ? '' : 's'} en ${st.devices} iPhone.` : ''}</p>` : ''}
+        ${step(1, st.has_key, 'Solicitud de certificado', `<p class="small muted">El servidor crea una clave privada (no sale nunca de aquí) y un archivo de solicitud para subir a Apple.</p>
+          <div class="row">${st.has_cert ? '' : `<button class="btn ${st.has_key ? '' : 'primary'}" id="wCsr">${st.has_key ? 'Generar otra solicitud' : 'Generar y descargar la solicitud'}</button>`}</div>`)}
+        ${step(2, st.has_cert, 'Crear el certificado en Apple', `<ol class="small" style="margin:0;padding-left:18px;display:grid;gap:6px">
+            <li>Entra en <a href="https://developer.apple.com/account/resources/identifiers/list/passTypeId" target="_blank" rel="noopener">developer.apple.com → Certificates, IDs &amp; Profiles → Identifiers</a>, pulsa <b>+</b>, elige <b>Pass Type IDs</b>. Descripción: <i>PadelPromos socios</i>. Identificador: <b>pass.es.padelpromos.socios</b>.</li>
+            <li>Abre ese Pass Type ID → <b>Create Certificate</b> → sube el archivo <b>padelpromos-wallet.certSigningRequest</b> del paso 1.</li>
+            <li>Pulsa <b>Download</b>: se baja <b>pass.cer</b>.</li></ol>`)}
+        ${step(3, st.has_cert, 'Subir el certificado', `<p class="small muted">Sube aquí el pass.cer. El identificador y el equipo se leen solos del certificado.</p>
+          <div class="row"><label class="btn ${st.has_key && !st.has_cert ? 'primary' : ''}">Subir pass.cer<input type="file" id="wCert" accept=".cer,.pem,.crt" hidden></label>
+          ${st.has_cert ? '<button class="btn danger" id="wDel">Quitar Apple Wallet</button>' : ''}</div>`)}
+        <div class="card"><h2>Comprobaciones del servidor</h2><table><tbody>
+          <tr><td>Firma (OpenSSL)</td><td>${ok(st.checks.openssl)}</td></tr><tr><td>Crear archivos .pkpass (Zip)</td><td>${ok(st.checks.zip)}</td></tr>
+          <tr><td>Logo del club en el pase (GD)</td><td>${ok(st.checks.gd)}</td></tr><tr><td>Avisos al iPhone (HTTP/2)</td><td>${ok(st.checks.http2)}</td></tr>
+          <tr><td>Servicio web</td><td class="small">${esc(st.web_service)}</td></tr></tbody></table>
+          ${st.checks.http2 ? '' : '<p class="note warn small" style="margin-top:10px">Sin HTTP/2 el pase se guarda en Cartera, pero el saldo no se actualiza solo: el cliente lo ve actualizado al volver a descargarlo.</p>'}</div>
+      </div>`;
+    $('#wCsr') && ($('#wCsr').onclick = e => busy(e.target, async () => {
+      if (st.has_key && !confirm('Se creará una clave nueva y la solicitud anterior dejará de servir. ¿Seguir?')) return;
+      const r = await api('admin_wallet_csr', { body: {} });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([r.csr], { type: 'application/pkcs10' })); a.download = 'padelpromos-wallet.certSigningRequest'; a.click();
+      toast('Solicitud descargada: súbela a Apple (paso 2)'); viewWallet();
+    }));
+    $('#wCert').onchange = e => { const f = e.target.files[0]; if (!f) return; const fd = new FormData(); fd.append('cert', f);
+      busy(null, async () => { await api('admin_wallet_cert', { form: fd }); toast('Apple Wallet activado'); viewWallet(); }).catch(() => {}); };
+    $('#wDel') && ($('#wDel').onclick = e => { if (confirm('¿Quitar el certificado? Las tarjetas ya guardadas en Cartera dejarán de actualizarse.')) busy(e.target, async () => { await api('admin_wallet_remove', { body: {} }); toast('Quitado'); viewWallet(); }); });
   }
 
   /* ───────── Resumen ───────── */
